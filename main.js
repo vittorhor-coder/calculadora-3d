@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, clipboard, Menu, net, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, Menu, net, dialog, shell } = require('electron');
 const path = require('path'), fs = require('fs');
 const { autoUpdater, NsisUpdater } = require('electron-updater');
 const TESTE = app.isPackaged ? {} : process.env; // endereços de teste só valem fora do programa instalado
@@ -119,6 +119,12 @@ else {
     ipcMain.handle('copiado', async e => { const t = minha(e) ? String(await clipboard.readText()).trim() : ''; return /^https:\/\/(www\.)?makerworld\.com\/\S*models\/\d+\S*$/.test(t) ? t : '' });
     ipcMain.handle('copiar', async (e, t) => { if (minha(e)) await clipboard.writeText(String(t)) });
     ipcMain.handle('inicio', e => minha(e) ? { versao: app.getVersion(), tarifas: tarifas(), estado, ...lerDados() } : null);
+    // abre só WhatsApp e Instagram, no navegador da pessoa
+    ipcMain.handle('contato', (e, q, v) => {
+      if (!minha(e) || typeof v !== 'string') return;
+      if (q === 'zap' && /^\d{8,15}$/.test(v)) shell.openExternal('https://wa.me/' + (v.length === 10 || v.length === 11 ? '55' + v : v));
+      if (q === 'insta' && /^[a-z0-9._]{1,30}$/.test(v)) shell.openExternal('https://www.instagram.com/' + v + '/');
+    });
     ipcMain.handle('gravar', (e, t) => minha(e) && typeof t === 'string' && gravar(t));
     ipcMain.handle('exportar', async (e, t) => {
       if (!minha(e)) return; const r = await dialog.showSaveDialog(win, { title: 'Salvar backup', defaultPath: path.join(app.getPath('documents'), `ProYou Lab ${new Date().toLocaleDateString('sv')}.json`), filters: [{ name: 'Backup', extensions: ['json'] }] });

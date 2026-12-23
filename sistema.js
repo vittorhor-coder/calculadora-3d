@@ -20,7 +20,8 @@ function mudarStatus(id, s) {
   const antes = comecou(p.status), eraCancelado = p.status === 'cancelado'; p.status = s; if (s === 'entregue') p.fim = hoje(); else delete p.fim;
   // cancelar no meio não devolve o filamento já gasto
   const t = s === 'cancelado' || (eraCancelado && p.baixa && comecou(s)) || (antes && comecou(s)) ? '' : acertarEstoque(p);
-  guardar(); telas(); avisar(t || `Pedido ${p.n}: ${STATUS[s].toLowerCase()}.`);
+  const nc = guardarCliente(p);
+  guardar(); telas(); avisar(t || nc || `Pedido ${p.n}: ${STATUS[s].toLowerCase()}.`);
 }
 
 /* ---------- quadro e lista ---------- */
@@ -29,7 +30,7 @@ let todosEntregues = false, arrastando = null;
 function cartao(p) {
   const x = PROX[p.status];
   return `<article class="ped" draggable="true" data-id="${esc(p.id)}"><button class="abre" data-editar="${esc(p.id)}"><b>${esc(p.produto)}</b><span>${esc(p.cliente)}</span></button>
-  <p>${p.qtd} × ${brl(p.valor)}${p.pago ? ' <i class="tag ok">Pago</i>' : ' <i class="tag">A receber</i>'}</p>
+  <p>${p.qtd} × ${brl(p.valor)}${p.pago ? ' <i class="tag ok">Pago</i>' : ` <button class="tag" data-pagou="${esc(p.id)}" title="Clique quando o cliente pagar">Marcar como pago</button>`}</p>
   ${p.prazo && p.status !== 'entregue' ? `<p class="${atrasado(p) ? 'atraso' : 'fr'}">${atrasado(p) ? 'Atrasado, era para' : 'Entregar até'} ${dia(p.prazo)}</p>` : ''}${p.fim ? `<p class="fr">Entregue em ${dia(p.fim)}</p>` : ''}
   <div class="pe"><small>Nº ${p.n}</small>${x ? `<button data-vai="${x[0]}" data-id="${esc(p.id)}">${x[1]}</button>` : ''}</div></article>`;
 }
@@ -57,7 +58,7 @@ function abrirPedido(p) {
   for (const k of ['Valor', 'Custo']) if (p[k.toLowerCase()]) $('p' + k).value = p[k.toLowerCase()].toFixed(2);
   $('pPago').checked = !!p.pago; $('pUsos').innerHTML = (p.uso || []).filter(u => fil(u.id)).map(linhaUso).join('');
   $('pMaisFil').hidden = !D.filamentos.length; $('pSemFil').hidden = !!D.filamentos.length;
-  $('clientes').innerHTML = [...new Set(D.pedidos.map(x => x.cliente))].map(c => `<option value="${esc(c)}">`).join('');
+  $('nomesClientes').innerHTML = [...new Set([...D.clientes.map(x => x.nome), ...D.pedidos.map(x => x.cliente)])].map(c => `<option value="${esc(c)}">`).join('');
   somaPedido(); $('dPedido').showModal();
 }
 function somaPedido() { const q = Math.max(1, num($('pQtd').value)), t = q * num($('pValor').value), l = q * (num($('pValor').value) * (1 - num(editP.taxa ?? D.cfg.taxa) / 100) - num($('pCusto').value)); $('pTotal').textContent = `Total do pedido ${brl(t)}, lucro estimado ${brl(l)}.` }
@@ -72,14 +73,15 @@ $('fPedido').onsubmit = () => {
   if (s === 'entregue') p.fim ||= hoje(); else delete p.fim;
   const muda = !era || era.q !== p.qtd || era.u !== JSON.stringify(p.uso) || (comecou(era.s) !== comecou(s) && !(era.s === 'cancelado' && p.baixa && comecou(s)));
   const t = muda && s !== 'cancelado' ? acertarEstoque(p) : '';
-  guardar(); telas(); avisar(t || (era ? 'Pedido salvo.' : `Pedido ${p.n} criado.`));
+  const nc = guardarCliente(p);
+  guardar(); telas(); avisar(t || nc || (era ? 'Pedido salvo.' : `Pedido ${p.n} criado.`));
 };
 $('pApagar').onclick = async () => {
   const p = editP; $('dPedido').close();
   if (!await confirmar(`Apagar o pedido ${p.n}?`, 'Ele sai do histórico e dos gráficos. Se o cliente só desistiu, prefira mudar a situação para Cancelado.', 'Apagar')) return;
   D.pedidos = D.pedidos.filter(x => x !== p); guardar(); telas(); avisar('Pedido apagado.');
 };
-$('quadro').onclick = e => { const d = e.target.closest('button')?.dataset; if (!d) return; if (d.vai) mudarStatus(d.id, d.vai); else if (d.editar) abrirPedido(D.pedidos.find(p => p.id === d.editar)); else if ('todos' in d) { todosEntregues = true; telaPedidos() } };
+$('quadro').onclick = e => { const d = e.target.closest('button')?.dataset; if (!d) return; if (d.vai) mudarStatus(d.id, d.vai); else if (d.pagou) { const p = D.pedidos.find(x => x.id === d.pagou); p.pago = true; const nc = guardarCliente(p); guardar(); telas(); avisar(nc || `Pedido ${p.n} pago.`) } else if (d.editar) abrirPedido(D.pedidos.find(p => p.id === d.editar)); else if ('todos' in d) { todosEntregues = true; telaPedidos() } };
 $('quadro').onchange = e => e.target.dataset.st && mudarStatus(e.target.dataset.st, e.target.value);
 $('quadro').ondragstart = e => { const c = e.target.closest?.('.ped'); if (c) { arrastando = c.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-pedido', arrastando) } };
 $('quadro').ondragover = e => { const c = arrastando && e.target.closest('.col'); document.querySelectorAll('.col.alvo').forEach(x => x !== c && x.classList.remove('alvo')); if (c) { e.preventDefault(); c.classList.add('alvo') } };

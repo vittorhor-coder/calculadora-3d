@@ -58,6 +58,12 @@
   <p id="fResumo" class="nota"></p><div id="estante"></div>
 </section>
 
+<section id="clientes" hidden>
+  <div class="tit"><h1>Clientes</h1><button class="pri" data-novo-cli>Cadastrar cliente</button></div>
+  <div class="filtros" id="cFiltros"><input type="search" id="cBusca" placeholder="Buscar nome, telefone ou Instagram" aria-label="Buscar clientes"><select id="cOrdem" aria-label="Ordem"><option value="ultimo">Compra mais recente</option><option value="gasto">Quem mais comprou</option><option value="nome">Nome</option></select></div>
+  <p id="cResumo" class="nota"></p><div id="cLista"></div>
+</section>
+
 <section id="hist" hidden><div class="tit"><h1>Cálculos salvos</h1></div><div id="lista" class="card"></div></section>
 
 <section id="energia" hidden>
@@ -91,7 +97,7 @@
     <label>Reserva para falhas (%)<input type="number" data-c="falha" min="0" step="any"></label>
     <label>Taxa da venda, cartão ou site (%)<input type="number" data-c="taxa" min="0" max="90" step="any"></label></div>
     <button id="reset" class="lk">Voltar custos e região aos valores iniciais</button></div>
-  <div class="card"><h2>Seus dados</h2><p class="nota">Pedidos, filamentos e ajustes ficam só neste computador. O programa guarda uma cópia por dia, dos últimos 14 dias de uso. Para ter uma cópia fora daqui, salve um backup em um pen drive ou na nuvem.</p>
+  <div class="card"><h2>Seus dados</h2><p class="nota">Pedidos, clientes, filamentos e ajustes ficam só neste computador. O programa guarda uma cópia por dia, dos últimos 14 dias de uso. Para ter uma cópia fora daqui, salve um backup em um pen drive ou na nuvem.</p>
     <div class="acoes"><button id="exportar">Salvar backup</button><button id="importar">Restaurar backup</button></div></div>
   <div class="card"><h2>Atualizações</h2><p class="nota">Versão <span id="versao"></span>. O programa procura versões novas sozinho. <button id="procurar" class="lk">Procurar agora</button> <span id="upTxt"></span></p></div>
 </section>
@@ -99,7 +105,7 @@
 
 <dialog id="dPedido"><form method="dialog" id="fPedido"><h2 id="pTit">Novo pedido</h2>
   <div class="grade g2">
-    <label>Cliente<input id="pCliente" required maxlength="80" autocomplete="off" list="clientes"><datalist id="clientes"></datalist></label>
+    <label>Cliente<input id="pCliente" required maxlength="80" autocomplete="off" list="nomesClientes"><datalist id="nomesClientes"></datalist></label>
     <label>Telefone ou Instagram<input id="pContato" maxlength="80" autocomplete="off"></label>
     <label class="todo">Peça<input id="pProduto" required maxlength="140" autocomplete="off"></label>
     <label>Quantidade<input id="pQtd" type="number" min="1" step="1" value="1" required></label>
@@ -126,6 +132,14 @@
     <label>Avisar quando tiver menos de (g)<input id="fAviso" type="number" min="0" step="1" value="200"></label></div>
   <div class="acoes"><button type="button" id="fApagar" class="perigo">Apagar</button><button type="button" data-fecha>Cancelar</button><button class="pri">Salvar filamento</button></div></form></dialog>
 
+<dialog id="dCli"><form method="dialog" id="fCli"><h2 id="cTit">Cliente</h2>
+  <div class="grade g2"><label class="todo">Nome<input id="cNome" required maxlength="80" autocomplete="off"></label>
+    <label>Telefone ou WhatsApp<input id="cTel" maxlength="40" autocomplete="off"></label>
+    <label>Instagram<input id="cInsta" maxlength="80" autocomplete="off" placeholder="@usuario"></label></div>
+  <label>Observações<textarea id="cObs" rows="2" maxlength="1000"></textarea></label>
+  <fieldset id="cHist"></fieldset>
+  <div class="acoes"><button type="button" id="cApagar" class="perigo">Apagar</button><button type="button" data-fecha>Cancelar</button><button type="button" id="cPedir">Novo pedido</button><button class="pri">Salvar cliente</button></div></form></dialog>
+
 <dialog id="dSim"><form method="dialog"><h2 id="sTit"></h2><p id="sTxt"></p><div class="acoes"><button value="nao">Cancelar</button><button value="sim" class="perigo" id="sOk"></button></div></form></dialog>
 <div id="aviso" role="status" popover="manual"></div><div id="dica" hidden></div>
-<script src="dados.js"></script><script src="calculo.js"></script><script src="base.js"></script><script src="sistema.js"></script><script src="painel.js"></script><script src="app.js"></script></body></html>
+<script src="dados.js"></script><script src="calculo.js"></script><script src="base.js"></script><script src="sistema.js"></script><script src="clientes.js"></script><script src="painel.js"></script><script src="app.js"></script></body></html>

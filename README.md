@@ -10,7 +10,7 @@ Sistema de Windows para quem vende impressão 3D: pedidos, filamentos, gráficos
 
 ## Arquivos
 - `main.js`: janela, leitura do MakerWorld, tarifas e atualização
-- `base.js`: dados e utilidades · `sistema.js`: pedidos e filamentos · `painel.js`: gráficos
+- `base.js`: dados e utilidades · `sistema.js`: pedidos e filamentos · `clientes.js`: clientes · `painel.js`: gráficos
 - `calculo.js`: as contas · `app.js`: calculadora, energia e ajustes · `dados.js`: impressoras, bandeiras e situações
 - `inst.nsi` e `scripts/montar.js`: instalador · `teste/teste.js`: teste do aplicativo
 

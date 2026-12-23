@@ -11,12 +11,14 @@ const sem = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const hoje = () => iso(new Date()), dia = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + (s.slice(0, 4) !== hoje().slice(0, 4) ? '/' + s.slice(0, 4) : '') : '';
 
-let D = null; // { v, seq, cfg, salvos, filamentos, pedidos }
+let D = null; // { v, seq, cfg, salvos, filamentos, pedidos, clientes }
 function arrumar(d) {
   const o = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {}, l = x => Array.isArray(x) ? x.filter(y => y && typeof y === 'object') : [], c = o(d?.cfg);
   const r = { v: 1, cfg: { ...structuredClone(PADRAO), ...c, mats: { ...PADRAO.mats, ...o(c.mats) } }, salvos: l(d?.salvos),
     filamentos: l(d?.filamentos).filter(f => f.id).map(f => ({ ...f, id: String(f.id), preco: num(f.preco), peso: num(f.peso) || 1000, resta: num(f.resta), aviso: num(f.aviso) })),
     pedidos: l(d?.pedidos).filter(p => p.id && /^\d{4}-\d\d-\d\d$/.test(p.data)).map(p => ({ ...p, id: String(p.id), n: num(p.n), qtd: num(p.qtd) || 1, valor: num(p.valor), custo: num(p.custo), taxa: num(p.taxa), h: num(p.h), uso: l(p.uso), status: STATUS[p.status] ? p.status : 'novo' })) };
+  // primeira vez com a aba Clientes: aproveita os pedidos que já estavam entregues e pagos
+  r.clientes = Array.isArray(d?.clientes) ? l(d.clientes).filter(c => c.id && c.nome).map(c => ({ ...c, id: String(c.id), nome: String(c.nome), telefone: String(c.telefone || ''), instagram: String(c.instagram || ''), obs: String(c.obs || '') })) : null;
   r.seq = Math.max(num(d?.seq), 0, ...r.pedidos.map(p => p.n));
   if (!IMPRESSORAS[r.cfg.imp]) r.cfg.imp = 'A1'; if (!BANDEIRAS[r.cfg.band]) r.cfg.band = 'verde'; if (!/^[A-Z]{2}$/.test(r.cfg.uf)) r.cfg.uf = 'PA';
   return r;

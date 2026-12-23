@@ -22,19 +22,30 @@ const srv = http.createServer((q, r) => {
     const calcular = async l => { await p.click('[data-aba=calc]'); await p.click('[data-modo=link]'); await p.fill('#link', l); await p.click('#ir'); await p.waitForFunction(() => !document.getElementById('ir').disabled); return p.innerText('#total') };
     await p.waitForFunction(() => document.getElementById('versao').textContent);
     assert.match(await calcular('https://makerworld.com/pt/models/1723186-x#profileId-1'), /6,84/);
-    const grava = () => JSON.parse(fs.readFileSync(path.join(dir, 'dados.json')));
+    const grava = async () => { await p.waitForTimeout(60); await p.evaluate('guardar()'); return JSON.parse(fs.readFileSync(path.join(dir, 'dados.json'))) }; // espera terminar de gravar
     // filamento cadastrado muda o preço do cálculo
     await p.click('[data-aba=filamentos]'); await p.click('[data-novo-fil]');
     await p.fill('#fMarca', 'Voolt3D'); await p.fill('#fCor', 'Laranja <b>'); await p.fill('#fHex', '#ff8800'); await p.fill('#fPreco', '200'); await p.fill('#fResta', '300'); await p.click('#fFil .pri');
     await p.click('[data-aba=calc]'); assert.match(await p.innerText('#partes'), /R\$\s10,40/);
     // pedido a partir do cálculo
     await p.click('#pedir'); assert.equal(await p.inputValue('#pProduto'), 'Suporte'); await p.fill('#pCliente', 'Ana'); await p.fill('#pQtd', '2'); await p.click('#fPedido .pri');
-    await p.click('[data-aba=pedidos]'); assert.equal(grava().filamentos[0].resta, 300);
-    await p.click('[data-vai=fazendo]'); assert.equal(Math.round(grava().filamentos[0].resta), 196);
-    await p.click('[data-vai=pronto]'); await p.click('[data-vai=entregue]'); assert.equal(Math.round(grava().filamentos[0].resta), 196);
-    await p.selectOption('#pVer', 'lista'); await p.selectOption('[data-st]', 'novo'); assert.equal(grava().filamentos[0].resta, 300);
-    await p.selectOption('#pVer', 'quadro'); await p.dragAndDrop('.ped', '[data-col=fazendo]'); assert.equal(grava().pedidos[0].status, 'fazendo');
+    await p.click('[data-aba=pedidos]'); assert.equal((await grava()).filamentos[0].resta, 300);
+    await p.click('[data-vai=fazendo]'); assert.equal(Math.round((await grava()).filamentos[0].resta), 196);
+    await p.click('[data-vai=pronto]'); await p.click('[data-vai=entregue]'); assert.equal(Math.round((await grava()).filamentos[0].resta), 196);
+    await p.selectOption('#pVer', 'lista'); await p.selectOption('[data-st]', 'novo'); assert.equal((await grava()).filamentos[0].resta, 300);
+    await p.selectOption('#pVer', 'quadro'); await p.dragAndDrop('.ped', '[data-col=fazendo]'); assert.equal((await grava()).pedidos[0].status, 'fazendo');
     await p.click('[data-aba=painel]'); assert.deepEqual(await p.$$eval('.num', l => l.map(x => x.textContent)), ['1', '1', '1', '0']);
+    // cliente entra na lista só quando o pedido está entregue e pago
+    await p.click('[data-aba=pedidos]'); assert.equal((await grava()).clientes.length, 0);
+    await p.click('.abre'); await p.fill('#pContato', '(94) 99123-4567'); await p.click('#fPedido .pri');
+    await p.click('[data-vai=pronto]'); await p.click('[data-vai=entregue]'); assert.equal((await grava()).clientes.length, 0);
+    await p.click('[data-pagou]'); assert.equal((await grava()).clientes[0].telefone, '(94) 99123-4567');
+    // o mesmo telefone escrito de outro jeito não duplica; Instagram completa; outra pessoa vira outro cliente
+    const pedido = async (nome, contato) => { await p.click('[data-novo-pedido]:visible'); await p.fill('#pCliente', nome); await p.press('#pCliente', 'Tab'); await p.waitForTimeout(80); await p.keyboard.type(contato); await p.fill('#pProduto', 'Vaso'); await p.fill('#pValor', '30'); await p.selectOption('#pStatus', 'entregue'); await p.check('#pPago'); await p.click('#fPedido .pri') };
+    await pedido('Ana S.', '+55 94 99123 4567'); await pedido('ana', '@ana.lab'); await pedido('Ana', '94 98888-0000'); await pedido('Bia <i>', 'https://instagram.com/Bia_3D/');
+    assert.deepEqual((await grava()).clientes.map(c => [c.nome, c.telefone, c.instagram]), [['Ana', '(94) 99123-4567', '@ana.lab'], ['Ana', '94 98888-0000', ''], ['Bia <i>', '', '@bia_3d']]);
+    await p.click('[data-aba=clientes]'); assert.match(await p.innerText('#cResumo'), /3 clientes\. 1 já/); await p.fill('#cBusca', '99123'); assert.equal(await p.locator('#cLista tbody tr').count(), 1);
+    await p.click('[data-cli]'); assert.equal(await p.locator('#cHist p').count(), 3); await p.click('#cApagar'); await p.click('#sOk'); assert.equal((await grava()).clientes.length, 2);
     await p.click('[data-aba=calc]'); await p.selectOption('[data-uso]', '');
     // dados digitados: metros viram gramas, e o cálculo do link continua lá quando volta
     await p.click('[data-modo=dados]'); await p.fill('#mNome', 'Vaso'); await p.fill('#mH', '1'); await p.fill('#mMin', '30'); await p.fill('[data-k=m]', '10');

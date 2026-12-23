@@ -130,10 +130,10 @@ function telaSalvos() {
   $('lista').innerHTML = h.length ? h.map((x, i) => `<div class="sv"><div>${esc(x.nome)}<small>${new Date(x.t).toLocaleDateString('pt-BR')}, ${x.n} ${x.n > 1 ? 'peças' : 'peça'}, custo ${brl(x.custo)} cada</small></div><b>${brl(x.venda)}</b><div class="acoes">${x.link || x.dados ? `<button data-abrir="${i}">Abrir</button>` : ''}<button data-apagar="${i}">Apagar</button></div></div>`).join('') : '<p class="nota">Nada salvo ainda. Depois de calcular uma peça, clique em Salvar.</p>';
 }
 function mudou() { guardar(); telaEnergia(); conta() }
-const ABAS = [['painel', 'Painel', '<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 11h8v10h-8zM3 14h8v7H3z"/>'], ['pedidos', 'Pedidos', '<path d="M6 4h12v17H6zM9 2h6v4H9zM9 11h6M9 15h4"/>'], ['calc', 'Calcular', '<path d="M5 2h14v20H5zM8 6h8v3H8zM8.5 13h.1M12 13h.1M15.5 13h.1M8.5 17h.1M12 17h.1M15.5 17h.1"/>'], ['filamentos', 'Filamentos', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.5"/>'], ['hist', 'Salvos', '<path d="M6 3h12v18l-6-4-6 4z"/>'], ['energia', 'Energia', '<path d="M13 2 5 14h6l-1 8 9-13h-7z"/>'], ['config', 'Ajustes', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>']];
+const ABAS = [['painel', 'Painel', '<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 11h8v10h-8zM3 14h8v7H3z"/>'], ['pedidos', 'Pedidos', '<path d="M6 4h12v17H6zM9 2h6v4H9zM9 11h6M9 15h4"/>'], ['clientes', 'Clientes', '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"/>'], ['calc', 'Calcular', '<path d="M5 2h14v20H5zM8 6h8v3H8zM8.5 13h.1M12 13h.1M15.5 13h.1M8.5 17h.1M12 17h.1M15.5 17h.1"/>'], ['filamentos', 'Filamentos', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.5"/>'], ['hist', 'Salvos', '<path d="M6 3h12v18l-6-4-6 4z"/>'], ['energia', 'Energia', '<path d="M13 2 5 14h6l-1 8 9-13h-7z"/>'], ['config', 'Ajustes', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>']];
 $('menu').insertAdjacentHTML('beforeend', ABAS.map(([k, n, s]) => `<button data-aba="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg>${n}</button>`).join(''));
 let atual = 'painel';
-function desenha() { ({ painel: telaPainel, pedidos: telaPedidos, filamentos: telaFilamentos, hist: telaSalvos, calc: () => { if (modo === 'dados') telaFios(); conta() } })[atual]?.() }
+function desenha() { ({ painel: telaPainel, pedidos: telaPedidos, clientes: telaClientes, filamentos: telaFilamentos, hist: telaSalvos, calc: () => { if (modo === 'dados') telaFios(); conta() } })[atual]?.() }
 const telas = desenha;
 function aba(n) { if (atual !== n) $('corpo').scrollTop = 0; atual = n; document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== n); document.querySelectorAll('#menu button').forEach(b => { b.classList.toggle('on', b.dataset.aba === n); b.dataset.aba === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current') }); desenha() }
 
@@ -170,7 +170,7 @@ $('importar').onclick = async () => {
   const t = await app3d.importar(); if (!t) return; let d; try { d = JSON.parse(t) } catch {}
   if (!Array.isArray(d?.pedidos) || !Array.isArray(d?.filamentos)) return avisar('Esse arquivo não é um backup do ProYou Lab.');
   d = arrumar(d); if (!await confirmar('Restaurar este backup?', `Ele tem ${plural(d.pedidos.length, 'pedido', 'pedidos')} e ${plural(d.filamentos.length, 'filamento', 'filamentos')}, e substitui tudo que está no programa agora.`, 'Restaurar')) return;
-  D = d; C = D.cfg; escolha = {}; if (await guardar()) avisar('Backup restaurado.'); telaConfig(); telaEnergia(); conta();
+  D = d; abreClientes(); C = D.cfg; escolha = {}; if (await guardar()) avisar('Backup restaurado.'); telaConfig(); telaEnergia(); conta();
 };
 $('copiar').onclick = async e => {
   const t = `Orçamento: ${M.nome}\n${R.n} ${R.n > 1 ? 'peças' : 'peça'} a ${brl(R.venda)}${R.n > 1 ? ' cada\nTotal: ' + brl(R.venda * R.n) : ''}`;
@@ -195,9 +195,10 @@ function porAtualizacao(e) {
 $('atualizar').onclick = e => { e.target.disabled = true; e.target.textContent = 'Atualizando…'; app3d.atualizar() };
 $('procurar').onclick = () => app3d.procurar();
 app3d.aoTarifas(porTarifas); app3d.aoAtualizar(porAtualizacao);
+function abreClientes() { if (D.clientes) return false; D.clientes = []; [...D.pedidos].sort((a, b) => a.data.localeCompare(b.data)).forEach(guardarCliente); return true }
 app3d.inicio().then(x => {
   const velho = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }; // dados da antiga Calculadora 3D
-  D = arrumar(x.dados || { cfg: velho('cfg'), salvos: velho('salvos') }); C = D.cfg; if (!x.dados) guardar();
+  D = arrumar(x.dados || { cfg: velho('cfg'), salvos: velho('salvos') }); C = D.cfg; if (abreClientes() || !x.dados) guardar();
   telaConfig(); porTarifas(x.tarifas); porAtualizacao(x.estado); $('versao').textContent = x.versao; aba('painel');
   if (x.recuperado) avisar('O arquivo de dados estava com problema. Recuperei a última cópia boa.');
   olharCopiado();
