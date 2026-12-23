@@ -4,10 +4,11 @@ const { _electron } = require('playwright-core');
 const exe = Buffer.from('instalador de teste'), sha = crypto.createHash('sha512').update(exe).digest('base64');
 const novas = JSON.parse(fs.readFileSync('tarifas.json')); novas.consulta = '2099-01-02'; novas.estados.PA.d[0][1] = 2;
 const modelo = id => ({ id, title: 'Suporte', license: 'BY', defaultInstanceId: 1, instances: [{ id: 1, title: '0.2mm', extention: { modelInfo: { compatibility: { devProductName: 'A1' }, plates: [{ index: 1, prediction: 5808, weight: 52, filaments: [{ type: 'PLA', color: '#ff8800', usedG: '52' }] }] } } }] });
+let liberar; const liberado = new Promise(r => liberar = r);
 const srv = http.createServer((q, r) => {
   const m = q.url.match(/design\/(\d+)$/), json = x => { r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(x)) };
   if (m) return m[1] === '404404' ? (r.statusCode = 404, r.end()) : json(modelo(+m[1]));
-  if (q.url.startsWith('/tarifas')) return setTimeout(() => json(novas), 4000);
+  if (q.url.startsWith('/tarifas')) return void liberado.then(() => json(novas)); // só responde quando o teste mandar
   if (/^\/feed\/latest(-linux)?\.yml/.test(q.url)) return r.end(`version: 9.9.9\nfiles:\n  - url: i.exe\n    sha512: ${sha}\n    size: ${exe.length}\npath: i.exe\nsha512: ${sha}\nreleaseDate: '2099-01-01T00:00:00.000Z'\n`);
   if (q.url.startsWith('/feed/i.exe')) return r.end(exe);
   if (q.url.startsWith('/feed')) return r.statusCode = 404, r.end();
@@ -37,6 +38,7 @@ const srv = http.createServer((q, r) => {
     await p.click('[data-aba=calc]'); await p.selectOption('[data-uso]', '');
     await calcular('https://makerworld.com/en/models/404404'); assert.match(await p.innerText('#msg'), /não existe mais/);
     await p.waitForSelector('#nova:not([hidden])', { timeout: 20000 }); assert.match(await p.innerText('#novaTxt'), /9\.9\.9/);
+    liberar();
     await p.waitForFunction(() => document.getElementById('consulta').textContent === '02/01/2099', null, { timeout: 15000 });
     assert.match(await p.innerText('#partes'), /R\$\s2,63/); // tarifa nova já entrou na conta
     if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO });
