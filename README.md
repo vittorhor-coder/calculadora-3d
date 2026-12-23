@@ -15,3 +15,5 @@ Sistema de Windows para quem vende impressão 3D: pedidos, filamentos, gráficos
 - `inst.nsi` e `scripts/montar.js`: instalador · `teste/teste.js`: teste do aplicativo
 
 Rodar no computador: `npm install` e `npm start`. O programa pede licença por computador (`licenca.js`); a chave que cria licenças não fica neste repositório.
+
+O mesmo código também é o site (https://app.proyoulab.workers.dev): `web.js` faz no navegador o papel do `main.js`. O servidor do site baixa os arquivos daqui, de um commit fixo.

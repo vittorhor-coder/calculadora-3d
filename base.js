@@ -23,7 +23,7 @@ function arrumar(d) {
   if (!IMPRESSORAS[r.cfg.imp]) r.cfg.imp = 'A1'; if (!BANDEIRAS[r.cfg.band]) r.cfg.band = 'verde'; if (!/^[A-Z]{2}$/.test(r.cfg.uf)) r.cfg.uf = 'PA';
   return r;
 }
-async function guardar() { const ok = await app3d.gravar(JSON.stringify(D)).catch(() => false); if (!ok) avisar('Não consegui salvar no disco. Confira se há espaço livre.'); return ok }
+async function guardar() { const ok = await app3d.gravar(JSON.stringify(D)).catch(() => false); if (!ok) avisar(app3d.web ? 'Sem conexão com o servidor. Suas mudanças ficaram neste aparelho e vão ser enviadas quando a internet voltar.' : 'Não consegui salvar no disco. Confira se há espaço livre.'); return ok }
 
 let tAviso; function avisar(t) { const a = $('aviso'); a.textContent = t; if (a.matches(':popover-open')) a.hidePopover(); a.showPopover(); clearTimeout(tAviso); tAviso = setTimeout(() => a.hidePopover(), 4500) }
 function confirmar(tit, txt, ok) { $('sTit').textContent = tit; $('sTxt').textContent = txt; $('sOk').textContent = ok; const d = $('dSim'); d.returnValue = ''; d.showModal(); return new Promise(r => d.addEventListener('close', () => r(d.returnValue === 'sim'), { once: true })) }
