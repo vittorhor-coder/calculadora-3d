@@ -28,7 +28,7 @@ const srv = http.createServer((q, r) => {
     const tenta = async (t, re) => { await p.fill('#aChave', t); await p.click('#aIr'); await p.waitForFunction(r => new RegExp(r).test(document.getElementById('aErro').textContent), re) };
     await tenta('qualquer coisa', 'não reconhecida'); await tenta('Sua chave: pyl-aaaaa-bbbbb-ccccc obrigado', 'outro computador'); await tenta(chave({ n: 'X', c: 'AAAAA-AAAAA' }), 'outro computador'); await tenta(chave({ n: 'X', c: cod, v: '2020-01-01' }), 'venceu');
     await tenta(boa.replace('PYL1.', 'PYL1.' + 'A'), 'não reconhecida');
-    await p.fill('#aChave', 'Olá! Sua chave:\n\n' + boa.replace(/(.{60})/g, '$1\n') + '\n\nEla vale para este computador.'); await p.click('#aIr'); await p.waitForSelector('#painel:not([hidden]) .num');
+    await p.fill('#aChave', 'Olá! Sua chave:\n\n' + boa.replace(/(.{60})/g, '$1\n') + '\n\nEla vale para este computador.'); await p.click('#aIr'); await p.waitForSelector('#painel:not([hidden]) .faixa');
     const calcular = async l => { await p.click('[data-aba=calc]'); await p.click('[data-modo=link]'); await p.fill('#link', l); await p.click('#ir'); await p.waitForFunction(() => !document.getElementById('ir').disabled); return p.innerText('#total') };
     await p.waitForFunction(() => document.getElementById('versao').textContent);
     assert.match(await calcular('https://makerworld.com/pt/models/1723186-x#profileId-1'), /6,84/);
@@ -44,7 +44,7 @@ const srv = http.createServer((q, r) => {
     await p.click('[data-vai=pronto]'); await p.click('[data-vai=entregue]'); assert.equal(Math.round((await grava()).filamentos[0].resta), 196);
     await p.selectOption('#pVer', 'lista'); await p.selectOption('[data-st]', 'novo'); assert.equal((await grava()).filamentos[0].resta, 300);
     await p.selectOption('#pVer', 'quadro'); await p.dragAndDrop('.ped', '[data-col=fazendo]'); assert.equal((await grava()).pedidos[0].status, 'fazendo');
-    await p.click('[data-aba=painel]'); assert.deepEqual(await p.$$eval('.num', l => l.map(x => x.textContent)), ['1', '1', '1', '0']);
+    await p.click('[data-aba=painel]'); assert.deepEqual(await p.$$eval('.faixa dd', l => l.map(x => x.textContent)), ['1', '1', '1', '0']);
     // cliente entra na lista só quando o pedido está entregue e pago
     await p.click('[data-aba=pedidos]'); assert.equal((await grava()).clientes.length, 0);
     await p.click('.abre'); await p.fill('#pContato', '(94) 99123-4567'); await p.click('#fPedido .pri');

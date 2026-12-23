@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ProYou Lab</title><meta http-equiv="Content-Security-Policy" content="default-src 'self';img-src 'self' https: data:;style-src 'self' 'unsafe-inline'"><meta name="theme-color" content="#0a111b"><meta name="description" content="Custo de impressão 3D, pedidos, filamentos e clientes em um lugar só."><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-toque.png"><meta name="apple-mobile-web-app-title" content="ProYou Lab"><link rel="stylesheet" href="estilo.css"></head><body>
-<div id="ativacao" hidden><form id="fAtiva" class="card"><img src="logo.png" alt=""><h1>Ative o ProYou Lab</h1>
-  <p id="aTxt"></p>
-  <label>Chave de licença<textarea id="aChave" rows="2" spellcheck="false" placeholder="PYL-XXXXX-XXXXX-XXXXX"></textarea></label>
+<div id="ativacao" class="entrada" hidden><canvas id="aCena" aria-hidden="true"></canvas><span class="marca">ProYou Lab</span>
+  <form id="fAtiva" class="form"><h1>Sua oficina começa aqui</h1><p id="aTxt"></p>
+  <label>Chave de licença<textarea id="aChave" class="chv" rows="1" spellcheck="false" autocomplete="off" placeholder="PYL-XXXXX-XXXXX-XXXXX"></textarea></label>
   <div id="aModoChave"><p class="rot">Código deste computador</p><div class="cod"><b id="aCod"></b><button type="button" id="aCopiar">Copiar código</button></div></div>
   <p id="aErro" class="aviso" role="alert" hidden></p><div id="aAparelhos" class="apar" hidden></div><button class="pri" id="aIr">Ativar</button>
-  <p id="aTroca" hidden><button type="button" class="lk" id="aOutro"></button></p><p class="nota" data-so-pc>Versão <span id="aVer"></span></p><p class="nota" data-so-web hidden>Ao entrar, seus pedidos e clientes ficam guardados no servidor para aparecer em todos os seus aparelhos. <a href="/privacidade">Privacidade</a></p></form></div>
+  <p id="aTroca" class="pes" hidden><button type="button" class="lk" id="aOutro"></button></p><p class="pes" data-so-pc>Versão <span id="aVer"></span></p><p class="pes" data-so-web hidden>Comprou e ainda não tem a chave? <a href="/chave">Pegue aqui</a>. Seus pedidos ficam guardados no servidor para aparecer em todos os seus aparelhos. <a href="/privacidade">Privacidade</a></p></form></div>
 <div id="semRede" hidden><div class="card"><h1>Sem conexão</h1><p>Não consegui abrir seus dados. Confira a internet e tente de novo.</p><button class="pri" id="deNovo">Tentar de novo</button></div></div>
 <nav id="menu" aria-label="Menu"><img src="logo.png" alt=""><b>ProYou Lab</b></nav>
 <div id="corpo">
@@ -90,26 +90,26 @@
 
 <section id="config" hidden>
   <div class="tit"><h1>Ajustes</h1></div>
-  <div class="card"><h2>Preço médio do filamento, por quilo</h2><p class="nota">Usado quando você não escolhe um filamento cadastrado.</p><div class="grade g4" id="mats"></div></div>
-  <div class="card"><h2>Impressora</h2><div class="grade">
+  <div class="card"><div class="esq"><h2>Preço médio do filamento, por quilo</h2><p class="nota">Usado quando você não escolhe um filamento cadastrado.</p></div><div class="dir"><div class="grade g4" id="mats"></div></div></div>
+  <div class="card"><div class="esq"><h2>Impressora</h2></div><div class="dir"><div class="grade">
     <label>Modelo<select id="imp"></select></label>
     <label>Quanto custou (R$)<input type="number" data-c="impPreco" min="0" step="any"></label>
     <label>Vida útil (horas de impressão)<input type="number" data-c="impVida" min="1" step="any"></label>
     <label>Manutenção por hora (R$)<input type="number" data-c="manut" min="0" step="any"></label>
-    <label>Consumo medido na tomada (W)<input type="number" data-c="watts" min="0" step="any" placeholder="automático"></label></div></div>
-  <div class="card"><h2>Trabalho e venda</h2><div class="grade">
+    <label>Consumo medido na tomada (W)<input type="number" data-c="watts" min="0" step="any" placeholder="automático"></label></div></div></div>
+  <div class="card"><div class="esq"><h2>Trabalho e venda</h2></div><div class="dir"><div class="grade">
     <label>Seu tempo por impressão (min)<input type="number" data-c="min" min="0" step="any"></label>
     <label>Valor da sua hora (R$)<input type="number" data-c="hora" min="0" step="any"></label>
     <label>Embalagem e extras por peça (R$)<input type="number" data-c="emb" min="0" step="any"></label>
     <label>Reserva para falhas (%)<input type="number" data-c="falha" min="0" step="any"></label>
     <label>Taxa da venda, cartão ou site (%)<input type="number" data-c="taxa" min="0" max="90" step="any"></label></div>
-    <button id="reset" class="lk">Voltar custos e região aos valores iniciais</button></div>
-  <div class="card"><h2>Licença</h2><p class="nota" id="licTxt"></p></div>
-  <div class="card"><h2>Seus dados</h2><p class="nota" data-so-web hidden>Pedidos, clientes, filamentos e ajustes ficam guardados no servidor e aparecem em todos os seus aparelhos. Para ter uma cópia só sua, salve um backup de vez em quando. <a href="/privacidade">Privacidade</a></p><p class="nota" data-so-pc>Pedidos, clientes, filamentos e ajustes ficam só neste computador. O programa guarda uma cópia por dia, dos últimos 14 dias de uso. Para ter uma cópia fora daqui, salve um backup em um pen drive ou na nuvem.</p>
-    <div class="acoes"><button id="exportar">Salvar backup</button><button id="importar">Restaurar backup</button></div><button id="apagarTudo" class="lk" data-so-web hidden>Apagar tudo do servidor</button></div>
-  <div class="card" data-so-web hidden><h2>Seus aparelhos</h2><p class="nota">Sua chave funciona em até <span id="apMax">3</span> aparelhos ao mesmo tempo. Se trocar de celular ou computador, desconecte o antigo.</p>
-    <p class="rot">Sua chave, para entrar em outro aparelho</p><div class="cod"><b id="apChave"></b><button type="button" id="apCopiar">Copiar chave</button></div><p class="nota">No outro aparelho, abra <b>app.proyoulab.workers.dev</b> e cole a chave. Não passe para ninguém: ela abre todos os seus dados.</p><div id="apLista" class="apar"></div></div>
-  <div class="card" data-so-pc><h2>Atualizações</h2><p class="nota">Versão <span id="versao"></span>. O programa procura versões novas sozinho. <button id="procurar" class="lk">Procurar agora</button> <span id="upTxt"></span></p></div>
+    <button id="reset" class="lk">Voltar custos e região aos valores iniciais</button></div></div>
+  <div class="card"><div class="esq"><h2>Licença</h2></div><div class="dir"><p class="nota" id="licTxt"></p></div></div>
+  <div class="card"><div class="esq"><h2>Seus dados</h2><p class="nota" data-so-web hidden>Pedidos, clientes, filamentos e ajustes ficam guardados no servidor e aparecem em todos os seus aparelhos. Para ter uma cópia só sua, salve um backup de vez em quando. <a href="/privacidade">Privacidade</a></p><p class="nota" data-so-pc>Pedidos, clientes, filamentos e ajustes ficam só neste computador. O programa guarda uma cópia por dia, dos últimos 14 dias de uso. Para ter uma cópia fora daqui, salve um backup em um pen drive ou na nuvem.</p></div><div class="dir">
+    <div class="acoes"><button id="exportar">Salvar backup</button><button id="importar">Restaurar backup</button></div><button id="apagarTudo" class="lk" data-so-web hidden>Apagar tudo do servidor</button></div></div>
+  <div class="card" data-so-web hidden><div class="esq"><h2>Seus aparelhos</h2><p class="nota">Sua chave funciona em até <span id="apMax">3</span> aparelhos ao mesmo tempo. Se trocar de celular ou computador, desconecte o antigo.</p></div><div class="dir">
+    <p class="rot">Sua chave, para entrar em outro aparelho</p><div class="cod"><b id="apChave"></b><button type="button" id="apCopiar">Copiar chave</button></div><p class="nota">No outro aparelho, abra <b>app.proyoulab.workers.dev</b> e cole a chave. Não passe para ninguém: ela abre todos os seus dados.</p><div id="apLista" class="apar"></div></div></div>
+  <div class="card" data-so-pc><div class="esq"><h2>Atualizações</h2><p class="nota">Versão <span id="versao"></span>. O programa procura versões novas sozinho. <button id="procurar" class="lk">Procurar agora</button> <span id="upTxt"></span></p></div><div class="dir"></div></div>
 </section>
 </main></div>
 
@@ -152,4 +152,4 @@
 
 <dialog id="dSim"><form method="dialog"><h2 id="sTit"></h2><p id="sTxt"></p><div class="acoes"><button value="nao">Cancelar</button><button value="sim" class="perigo" id="sOk"></button></div></form></dialog>
 <div id="aviso" role="status" popover="manual"></div><div id="dica" hidden></div>
-<script src="dados.js"></script><script src="calculo.js"></script><script src="web.js"></script><script src="base.js"></script><script src="sistema.js"></script><script src="clientes.js"></script><script src="painel.js"></script><script src="app.js"></script></body></html>
+<script src="dados.js"></script><script src="calculo.js"></script><script src="web.js"></script><script src="base.js"></script><script src="sistema.js"></script><script src="clientes.js"></script><script src="cena.js"></script><script src="painel.js"></script><script src="app.js"></script></body></html>

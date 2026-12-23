@@ -1,6 +1,6 @@
 // Calculadora, energia, ajustes e abertura do programa.
 let C = null, escolha = {}, M = null, perfil = null, off = new Set(), linkAtual = '', R = null, vez = 0;
-const PARTES = [['filamento', 'Filamento', '#3d8fe0'], ['energia', 'Energia', '#c98f1f'], ['desgaste', 'Desgaste da impressora', '#8f6be0'], ['falhas', 'Reserva para falhas', '#8b98a8'], ['trabalho', 'Seu trabalho', '#1f9a94'], ['extras', 'Embalagem e extras', '#d9694a']];
+const PARTES = [['filamento', 'Filamento', '#4d97d8'], ['energia', 'Energia', '#c98f1f'], ['desgaste', 'Desgaste da impressora', '#8f78d8'], ['falhas', 'Reserva para falhas', '#1f9a94'], ['trabalho', 'Seu trabalho', '#d9694a'], ['extras', 'Embalagem e extras', '#6f7fe0']];
 const msg = t => { $('msg').textContent = t };
 
 /* ---------- leitura do link ---------- */
@@ -58,7 +58,7 @@ function telaModelo() {
   $('lPerfil').hidden = $('placas').hidden = $('bUsos').hidden = !!M.manual;
   const nc = /standard digital|(^|[-\s])NC|non.?commercial/i.test(M.licenca || '');
   $('lic').hidden = !nc; $('lic').textContent = nc ? `Atenção para venda: a licença deste modelo (${M.licenca}) não permite vender a peça impressa sem autorização do criador.` : '';
-  $('perfil').innerHTML = M.perfis.map(p => `<option value="${esc(p.id)}">${esc(p.nome)} · ${dec(p.placas.reduce((a, x) => a + x.g, 0))} g · ${tempo(p.placas.reduce((a, x) => a + x.s, 0))}</option>`).join('');
+  $('perfil').innerHTML = M.perfis.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}, ${dec(p.placas.reduce((a, x) => a + x.g, 0))} g, ${tempo(p.placas.reduce((a, x) => a + x.s, 0))}</option>`).join('');
   if (perfil && !M.manual) $('perfil').value = perfil.id;
   telaPlacas();
 }
@@ -107,14 +107,14 @@ function rolo(vis) {
   const L = 2 * Math.PI * 72; let a = 0;
   const arcos = vis.map(([k, , c]) => { const t = R.p[k] / R.custo * L, s = `<circle cx="120" cy="120" r="72" fill="none" stroke="${c}" stroke-width="52" stroke-dasharray="${t} ${L - t}" stroke-dashoffset="${-a}" transform="rotate(-90 120 120)"/>`; a += t; return s }).join('');
   const voltas = [52, 60, 68, 76, 84, 92].map(r => `<circle cx="120" cy="120" r="${r}" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="1.6"/>`).join('');
-  $('rolo').innerHTML = `<circle cx="120" cy="120" r="116" fill="#22314a"/><circle cx="120" cy="120" r="104" fill="#2f425f"/>${arcos}${voltas}<circle cx="120" cy="120" r="46" fill="#22314a"/>${[0, 60, 120, 180, 240, 300].map(d => `<circle cx="120" cy="87" r="6" fill="#121c2b" transform="rotate(${d} 120 120)"/>`).join('')}<circle cx="120" cy="120" r="21" fill="#121c2b"/>`;
+  $('rolo').innerHTML = `<circle cx="120" cy="120" r="118" fill="#3b536c"/><circle cx="120" cy="120" r="113" fill="#22354a"/><circle cx="120" cy="120" r="72" fill="none" stroke="#1d2f42" stroke-width="52"/>${arcos}${voltas}<circle cx="120" cy="120" r="46" fill="#3b536c"/><circle cx="120" cy="120" r="42" fill="#2a4056"/><circle cx="120" cy="120" r="24" fill="#4a657f"/><circle cx="120" cy="120" r="20.5" fill="#0d1723"/>`;
 }
 
 /* ---------- energia ---------- */
 function telaEnergia() {
   const e = ESTADOS[C.uf]; if (!e.d[C.dist]) C.dist = 0; const d = e.d[C.dist];
   $('uf').value = C.uf; $('band').value = C.band; $('usaConta').checked = C.usaConta; $('lConta').hidden = !C.usaConta;
-  $('dist').innerHTML = e.d.map((x, i) => `<option value="${i}">${x[0]}${x[2] ? ' · ' + x[2] : ''}</option>`).join(''); $('dist').value = C.dist;
+  $('dist').innerHTML = e.d.map((x, i) => `<option value="${i}">${x[0]}${x[2] ? ', ' + x[2] : ''}</option>`).join(''); $('dist').value = C.dist;
   $('uf').disabled = $('dist').disabled = $('band').disabled = C.usaConta;
   const k = precoKwh(C), b = BANDEIRAS[C.band][1]; $('kwh').textContent = brl(k);
   $('kwhSub').textContent = C.usaConta ? 'Valor informado por você' : `${d[0]}, ${e.nome}`;
@@ -206,7 +206,8 @@ function telaAtivar(x) {
     $('aModoChave').hidden = !mostra; $('aTroca').hidden = !x.online || mostra || !!app3d.web; $('aOutro').textContent = 'Ativar sem internet';
     $('aTxt').textContent = antes + (x.online ? 'Cole a chave que você recebeu na compra e clique em Ativar.' : 'Envie o código abaixo para quem te vendeu o programa e cole aqui a chave que você receber.') + (mostra && x.online ? ' Sem internet, envie o código abaixo para quem te vendeu e peça a chave longa.' : '');
   };
-  modo(); $('aChave').focus(); $('aOutro').onclick = () => { mostra = true; modo() };
+  modo(); const cv = $('aCena'); if (cv && !cv.dataset.ok) { cv.dataset.ok = 1; const alto = () => innerWidth <= 1000; if (!Cena(cv, { de: .16, ate: 1, seg: 11, giro: true, centro: () => alto() ? [0, .02] : [.46, .02], escala: () => alto() ? 1.25 : Math.min(1.55, .92 * innerWidth / innerHeight) })) cv.replaceWith(Object.assign(new Image(), { src: 'logo.png', alt: '', className: 'fixa' })) }
+  if (matchMedia('(hover:hover)').matches || !app3d.web) $('aChave').focus(); $('aOutro').onclick = () => { mostra = true; modo() };
   $('aChave').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('fAtiva').requestSubmit() } };
   $('aCopiar').onclick = async e => { await app3d.copiar(x.codigo); e.target.textContent = 'Copiado'; setTimeout(() => e.target.textContent = 'Copiar código', 1800) };
   $('fAtiva').onsubmit = async e => {

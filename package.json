@@ -16,6 +16,7 @@
       "estilo.css",
       "icone.png",
       "logo.png",
+      "fonte.woff2",
       "tarifas.json",
       "node_modules/**/*"
     ],

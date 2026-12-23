@@ -43,7 +43,7 @@ function telaPedidos() {
   }
   $('quadro').innerHTML = '<div class="kan">' + ['novo', 'fazendo', 'pronto', 'entregue'].map(s => {
     const x = l.filter(p => p.status === s).sort(s === 'entregue' ? (a, b) => (b.fim || '').localeCompare(a.fim || '') || b.n - a.n : (a, b) => (a.prazo || '9').localeCompare(b.prazo || '9') || a.n - b.n), corta = s === 'entregue' && !todosEntregues && x.length > 12;
-    return `<div class="col" data-col="${s}"><h2><i class="bola s-${s}"></i>${STATUS[s]}<span>${x.length}</span></h2>${(corta ? x.slice(0, 12) : x).map(cartao).join('') || '<p class="nada">Nenhum</p>'}${corta ? `<button class="lk" data-todos>Mostrar os ${x.length}</button>` : ''}</div>`;
+    return `<div class="col" data-col="${s}"><h2><i class="bola st-${s}"></i>${STATUS[s]}<span>${x.length}</span></h2>${(corta ? x.slice(0, 12) : x).map(cartao).join('') || '<p class="nada">Nenhum</p>'}${corta ? `<button class="lk" data-todos>Mostrar os ${x.length}</button>` : ''}</div>`;
   }).join('') + '</div>';
 }
 /* ---------- formulário de pedido ---------- */
@@ -90,7 +90,12 @@ $('quadro').ondragend = () => { arrastando = null; document.querySelectorAll('.a
 $('pBusca').oninput = $('pVer').onchange = telaPedidos;
 
 /* ---------- filamentos ---------- */
-const carretel = c => `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#2a3a52"/><circle cx="32" cy="32" r="26" fill="${cor(c)}"/><g fill="none" stroke="#000" stroke-opacity=".2"><circle cx="32" cy="32" r="23"/><circle cx="32" cy="32" r="20"/><circle cx="32" cy="32" r="17"/></g><circle cx="32" cy="32" r="14" fill="#2a3a52"/><circle cx="32" cy="32" r="6" fill="#0b121d"/></svg>`;
+// Carretel de frente. O tamanho do rolo acompanha o que resta, com a mesma conta de um rolo de verdade (a área enrolada).
+function carretel(c, cheio = 1) {
+  const f = Math.max(0, Math.min(1, cheio)), r = Math.sqrt(26 * 26 + (56 * 56 - 26 * 26) * f), k = cor(c).slice(0, 7), voltas = []; for (let x = r - 2.6; x > 27; x -= 2.6) voltas.push(`<circle r="${x.toFixed(1)}"/>`);
+  const raio = [0, 60, 120, 180, 240, 300].map(a => `<path d="M-5.5-52A52 52 0 0 1 5.5-52L4.5-31A31 31 0 0 0-4.5-31Z" transform="rotate(${a + 30})"/>`).join(''), g = 'b' + novoId();
+  return `<svg viewBox="-64 -64 128 128" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".38" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient></defs><circle r="63" fill="#3b536c"/><circle r="60" fill="#22354a"/><g fill="#2d445b">${raio}</g>${f > .01 ? `<circle r="${r.toFixed(1)}" fill="${k}"/><g fill="none" stroke="#000" stroke-opacity=".2" stroke-width=".9">${voltas.join('')}</g><circle r="${r.toFixed(1)}" fill="url(#${g})"/><circle r="${(r - .5).toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".22"/>` : ''}<circle r="26" fill="#3b536c"/><circle r="23.5" fill="#2a4056"/><circle r="13" fill="#4a657f"/><circle r="11" fill="#0d1723"/></svg>`;
+}
 function telaFilamentos() {
   const F = D.filamentos, m = $('fMat').value, mats = [...new Set(F.map(f => f.material))].sort();
   $('fMat').innerHTML = '<option value="">Todos os materiais</option>' + mats.map(x => `<option ${x === m ? 'selected' : ''}>${esc(x)}</option>`).join('');
@@ -98,8 +103,7 @@ function telaFilamentos() {
   const l = F.filter(f => ($('fMat').value === '' || f.material === $('fMat').value) && (!b || sem(nomeFil(f)).includes(b))).sort((a, b) => a.material.localeCompare(b.material) || a.marca.localeCompare(b.marca) || a.cor.localeCompare(b.cor));
   $('fResumo').textContent = F.length ? `${plural(F.length, 'filamento', 'filamentos')}, ${dec(F.reduce((s, f) => s + f.resta, 0) / 1000)} kg em estoque, que valem ${brl(F.reduce((s, f) => s + f.resta / 1000 * porKg(f), 0))}.` : '';
   $('estante').innerHTML = !F.length ? '<div class="card vazio"><h2>Sua estante está vazia</h2><p>Cadastre marca, cor e preço de cada filamento. A calculadora passa a usar o preço certo e o estoque baixa quando um pedido começa.</p></div>'
-    : l.map(f => { const cheio = f.resta >= f.peso ? 100 : f.resta / f.peso * 100, pouco = f.resta < f.aviso; return `<article class="card filam">${carretel(f.hex)}<div><h2>${esc(f.cor)}</h2><p>${esc(f.material)}, ${esc(f.marca)}</p></div><b class="kg">${brl(porKg(f))}<small>por kg</small></b>
-      <div class="bar"><i style="width:${cheio}%;background:${pouco ? 'var(--mal)' : 'var(--azul)'}"></i></div><p class="${pouco ? 'atraso' : 'fr'}">${f.resta <= 0 ? 'Acabou' : `${pouco ? 'Acabando, restam' : 'Restam'} ${dec(f.resta, 0)} g`}</p><div class="acoes"><button data-rolo="${esc(f.id)}">Comprei mais um rolo</button><button data-edf="${esc(f.id)}">Editar</button></div></article>` }).join('') || '<p class="nota">Nada encontrado.</p>';
+    : l.map(f => { const pouco = f.resta < f.aviso; return `<article class="filam"><div class="vaga">${carretel(f.hex, f.resta / f.peso)}</div><h2>${esc(f.cor)}</h2><p>${esc(f.material)}, ${esc(f.marca)}</p><p class="kg">${brl(porKg(f))} por kg</p><p class="${pouco ? 'atraso' : ''}">${f.resta <= 0 ? 'Acabou' : `${pouco ? 'Acabando, restam' : 'Restam'} ${dec(f.resta, 0)} g`}</p><div class="acoes"><button data-rolo="${esc(f.id)}">Comprei mais um</button><button data-edf="${esc(f.id)}">Editar</button></div></article>` }).join('') || '<p class="nota">Nada encontrado.</p>';
 }
 let editF = null;
 function abrirFil(f) {
