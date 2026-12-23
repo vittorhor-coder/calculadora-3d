@@ -105,7 +105,7 @@ function abrir() {
   // botão direito: copiar e colar
   win.webContents.on('context-menu', (_e, p) => { if (p.isEditable || p.selectionText) Menu.buildFromTemplate([{ role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Colar', enabled: p.isEditable }, { role: 'selectAll', label: 'Selecionar tudo' }]).popup() });
   win.once('ready-to-show', () => win.show());
-  win.on('closed', () => app.quit());
+  win.on('closed', () => { win = null; app.quit() });
   win.loadFile('index.html');
 }
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -114,7 +114,7 @@ else {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
     const minha = e => e.sender === win?.webContents;
-    ipcMain.handle('ler', (e, id) => minha(e) && /^\d{3,12}$/.test(id) ? ler(id, () => win.webContents.send('verificar')) : null);
+    ipcMain.handle('ler', (e, id) => minha(e) && /^\d{3,12}$/.test(id) ? ler(id, () => win?.webContents.send('verificar')) : null);
     // só devolve o que foi copiado se for link de modelo do MakerWorld
     ipcMain.handle('copiado', async e => { const t = minha(e) ? String(await clipboard.readText()).trim() : ''; return /^https:\/\/(www\.)?makerworld\.com\/\S*models\/\d+\S*$/.test(t) ? t : '' });
     ipcMain.handle('copiar', async (e, t) => { if (minha(e)) await clipboard.writeText(String(t)) });
