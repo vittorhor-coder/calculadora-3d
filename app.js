@@ -190,13 +190,25 @@ function porTarifas(t) {
 }
 function porAtualizacao(e) {
   const p = e.fase === 'pronta'; $('nova').hidden = !p; if (p) $('novaTxt').textContent = `A versão ${e.versao} está pronta.`;
-  $('upTxt').textContent = { procurando: 'Procurando…', emdia: 'Você já tem a versão mais nova.', baixando: `Baixando a versão ${e.versao}: ${e.pct}%`, pronta: `Versão ${e.versao} pronta para instalar.`, erro: 'Não consegui procurar agora. O aplicativo tenta de novo mais tarde.' }[e.fase] || '';
+  $('upTxt').textContent = { procurando: 'Procurando…', fim: `Seu período de atualizações terminou em ${dia(e.ate)}. O programa continua funcionando.`, emdia: 'Você já tem a versão mais nova.', baixando: `Baixando a versão ${e.versao}: ${e.pct}%`, pronta: `Versão ${e.versao} pronta para instalar.`, erro: 'Não consegui procurar agora. O aplicativo tenta de novo mais tarde.' }[e.fase] || '';
 }
 $('atualizar').onclick = e => { e.target.disabled = true; e.target.textContent = 'Atualizando…'; app3d.atualizar() };
 $('procurar').onclick = () => app3d.procurar();
 app3d.aoTarifas(porTarifas); app3d.aoAtualizar(porAtualizacao);
 function abreClientes() { if (D.clientes) return false; D.clientes = []; [...D.pedidos].sort((a, b) => a.data.localeCompare(b.data)).forEach(guardarCliente); return true }
+// Sem licença válida, só aparece a tela de ativação.
+function telaAtivar(x) {
+  $('ativacao').hidden = false; $('menu').hidden = $('corpo').hidden = true; $('aCod').textContent = x.codigo; $('aVer').textContent = x.versao;
+  $('aTxt').textContent = (x.motivo === 'venceu' ? `Sua licença venceu em ${dia(x.ate)}. ` : x.motivo === 'outro' ? 'A licença guardada aqui é de outro computador. ' : '') + 'Envie o código abaixo para quem te vendeu o programa e cole aqui a chave que você receber. O que você já cadastrou continua guardado.';
+  $('aCopiar').onclick = async e => { await app3d.copiar(x.codigo); e.target.textContent = 'Copiado'; setTimeout(() => e.target.textContent = 'Copiar código', 1800) };
+  $('fAtiva').onsubmit = async e => {
+    e.preventDefault(); const r = await app3d.ativar($('aChave').value); if (r.ok) return; // o programa recarrega a tela sozinho
+    $('aErro').hidden = false; $('aErro').textContent = { outro: 'Esta chave foi feita para outro computador. Peça uma nova com o código acima.', venceu: 'Esta chave já venceu. Peça uma nova.' }[r.motivo] || 'Chave não reconhecida. Copie a mensagem inteira que você recebeu e cole de novo.';
+  };
+}
 app3d.inicio().then(x => {
+  if (x.bloqueado) return telaAtivar(x);
+  const li = x.licenca; $('licTxt').textContent = `Licenciado para ${li.nome}. ${li.ate ? `Válido até ${dia(li.ate)}.` : 'Sem data para vencer.'} ${li.atualiza ? `Atualizações até ${dia(li.atualiza)}.` : ''}`;
   const velho = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }; // dados da antiga Calculadora 3D
   D = arrumar(x.dados || { cfg: velho('cfg'), salvos: velho('salvos') }); C = D.cfg; if (abreClientes() || !x.dados) guardar();
   telaConfig(); porTarifas(x.tarifas); porAtualizacao(x.estado); $('versao').textContent = x.versao; aba('painel');
@@ -211,7 +223,7 @@ let ultimo = localStorage.getItem('ultimo') || '';
 async function olharCopiado() { if (!D || document.querySelector('dialog[open]')) return; const t = await app3d.copiado(); if (t && t !== ultimo) { ultimo = t; localStorage.setItem('ultimo', t); if (t !== linkAtual) usar(t) } }
 addEventListener('focus', olharCopiado);
 // Arrastar um link para qualquer lugar da janela.
-const pega = () => !arrastando && !document.querySelector('dialog[open]');
+const pega = () => D && !arrastando && !document.querySelector('dialog[open]');
 addEventListener('dragover', e => { if (arrastando) return; e.preventDefault(); if (pega()) document.body.classList.add('solta') });
 addEventListener('dragleave', e => e.relatedTarget || document.body.classList.remove('solta'));
 addEventListener('drop', e => { document.body.classList.remove('solta'); if (arrastando) return; e.preventDefault(); if (!pega()) return; const t = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text')).split('\n')[0].trim(); if (t) usar(t) });

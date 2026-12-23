@@ -15,10 +15,19 @@ const srv = http.createServer((q, r) => {
   r.setHeader('content-type', 'text/html'); r.end('<h1>pagina</h1>');
 }).listen(0, async () => {
   const u = 'http://localhost:' + srv.address().port, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'calc-')); let a;
+  // chave de teste: o programa instalado só aceita a chave pública verdadeira
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }), chave = d => { const t = 'PYL1.' + Buffer.from(JSON.stringify(d)).toString('base64url'); return t + '.' + crypto.sign('sha256', Buffer.from(t), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url') };
   const feed = path.join(dir, 'feed.yml'); fs.writeFileSync(feed, `provider: generic\nurl: ${u}/feed\nupdaterCacheDirName: calc-teste\n`);
   try {
-    a = await _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--user-data-dir=' + dir, '.'], env: { ...process.env, CALC_TESTE: u, CALC_TARIFAS: u + '/tarifas.json', CALC_FEED: feed } });
+    a = await _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--user-data-dir=' + dir, '.'], env: { ...process.env, CALC_TESTE: u, CALC_TARIFAS: u + '/tarifas.json', CALC_FEED: feed, CALC_CHAVE: JSON.stringify(publicKey.export({ format: 'jwk' })) } });
     const p = await a.firstWindow(), erros = []; a.process().stderr.on('data', d => /atualiza/.test(d) && console.error(String(d))); p.on('pageerror', e => erros.push(e.message));
+    // sem licença não abre; chave de outro computador, vencida ou adulterada não serve
+    await p.waitForSelector('#ativacao:not([hidden])'); assert.equal(await p.isVisible('#menu'), false); assert.ok(!await p.evaluate(() => app3d.gravar('{"pedidos":[]}')));
+    const cod = await p.innerText('#aCod'), boa = chave({ n: 'Teste', c: cod, u: '2099-01-01' }); assert.match(cod, /^[2-9A-Z]{5}-[2-9A-Z]{5}$/);
+    const tenta = async (t, re) => { await p.fill('#aChave', t); await p.click('#aIr'); await p.waitForFunction(r => new RegExp(r).test(document.getElementById('aErro').textContent), re) };
+    await tenta('qualquer coisa', 'não reconhecida'); await tenta(chave({ n: 'X', c: 'AAAAA-AAAAA' }), 'outro computador'); await tenta(chave({ n: 'X', c: cod, v: '2020-01-01' }), 'venceu');
+    await tenta(boa.replace('PYL1.', 'PYL1.' + 'A'), 'não reconhecida');
+    await p.fill('#aChave', 'Olá! Sua chave:\n\n' + boa.replace(/(.{60})/g, '$1\n') + '\n\nEla vale para este computador.'); await p.click('#aIr'); await p.waitForSelector('#painel:not([hidden]) .num');
     const calcular = async l => { await p.click('[data-aba=calc]'); await p.click('[data-modo=link]'); await p.fill('#link', l); await p.click('#ir'); await p.waitForFunction(() => !document.getElementById('ir').disabled); return p.innerText('#total') };
     await p.waitForFunction(() => document.getElementById('versao').textContent);
     assert.match(await calcular('https://makerworld.com/pt/models/1723186-x#profileId-1'), /6,84/);

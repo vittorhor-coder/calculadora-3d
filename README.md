@@ -14,4 +14,4 @@ Sistema de Windows para quem vende impressão 3D: pedidos, filamentos, gráficos
 - `calculo.js`: as contas · `app.js`: calculadora, energia e ajustes · `dados.js`: impressoras, bandeiras e situações
 - `inst.nsi` e `scripts/montar.js`: instalador · `teste/teste.js`: teste do aplicativo
 
-Rodar no computador: `npm install` e `npm start`.
+Rodar no computador: `npm install` e `npm start`. O programa pede licença por computador (`licenca.js`); a chave que cria licenças não fica neste repositório.

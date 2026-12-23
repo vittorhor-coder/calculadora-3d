@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ProYou Lab</title><meta http-equiv="Content-Security-Policy" content="default-src 'self';img-src 'self' https: data:;style-src 'self' 'unsafe-inline'"><link rel="stylesheet" href="estilo.css"></head><body>
+<div id="ativacao" hidden><form id="fAtiva" class="card"><img src="logo.png" alt=""><h1>Ative o ProYou Lab</h1>
+  <p id="aTxt"></p>
+  <p class="rot">Código deste computador</p><div class="cod"><b id="aCod"></b><button type="button" id="aCopiar" class="pri">Copiar código</button></div>
+  <label>Chave de licença<textarea id="aChave" rows="4" spellcheck="false" placeholder="Cole aqui a chave que você recebeu"></textarea></label>
+  <p id="aErro" class="aviso" role="alert" hidden></p><button class="pri" id="aIr">Ativar</button><p class="nota">Versão <span id="aVer"></span></p></form></div>
 <nav id="menu" aria-label="Menu"><img src="logo.png" alt=""><b>ProYou Lab</b></nav>
 <div id="corpo">
 <div id="nova" role="status" hidden><span id="novaTxt"></span><button id="atualizar" class="pri">Atualizar agora</button></div>
@@ -97,6 +102,7 @@
     <label>Reserva para falhas (%)<input type="number" data-c="falha" min="0" step="any"></label>
     <label>Taxa da venda, cartão ou site (%)<input type="number" data-c="taxa" min="0" max="90" step="any"></label></div>
     <button id="reset" class="lk">Voltar custos e região aos valores iniciais</button></div>
+  <div class="card"><h2>Licença</h2><p class="nota" id="licTxt"></p></div>
   <div class="card"><h2>Seus dados</h2><p class="nota">Pedidos, clientes, filamentos e ajustes ficam só neste computador. O programa guarda uma cópia por dia, dos últimos 14 dias de uso. Para ter uma cópia fora daqui, salve um backup em um pen drive ou na nuvem.</p>
     <div class="acoes"><button id="exportar">Salvar backup</button><button id="importar">Restaurar backup</button></div></div>
   <div class="card"><h2>Atualizações</h2><p class="nota">Versão <span id="versao"></span>. O programa procura versões novas sozinho. <button id="procurar" class="lk">Procurar agora</button> <span id="upTxt"></span></p></div>

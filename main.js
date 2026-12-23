@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, clipboard, Menu, net, dialog, shell } = require('electron');
 const path = require('path'), fs = require('fs');
 const { autoUpdater, NsisUpdater } = require('electron-updater');
+const licenca = require('./licenca');
 const TESTE = app.isPackaged ? {} : process.env; // endereços de teste só valem fora do programa instalado
 const REPO = 'vittorhor-coder/calculadora-3d';
 const SITE = TESTE.CALC_TESTE || 'https://makerworld.com';
@@ -60,6 +61,13 @@ async function ler(id, avisa) {
   } finally { if (!fechou) w.destroy() }
 }
 
+/* ---------- licença ---------- */
+const arqLic = () => path.join(app.getPath('userData'), 'licenca.txt'), PUB = TESTE.CALC_CHAVE ? JSON.parse(TESTE.CALC_CHAVE) : undefined;
+const checar = t => licenca.verificar(t, app.getPath('userData'), PUB);
+let lic = { motivo: 'falta' };
+function lerLicenca() { try { lic = checar(fs.readFileSync(arqLic(), 'utf8')) } catch { lic = { motivo: 'falta' } } return lic }
+function ativar(t) { const l = checar(t); if (l.ok) { fs.writeFileSync(arqLic(), l.chave); lic = l; setTimeout(() => win?.webContents.reload(), 50) } return { ok: !!l.ok, motivo: l.motivo } }
+
 /* ---------- tarifas ---------- */
 // Aceita só o formato esperado, com valores plausíveis.
 const texto = s => typeof s === 'string' && s.length < 80 && !/[<>&"]/.test(s), entre = (n, a, b) => typeof n === 'number' && n >= a && n <= b;
@@ -93,6 +101,7 @@ up.on('download-progress', p => fase('baixando', { versao: estado.versao, pct: M
 up.on('update-downloaded', i => fase('pronta', { versao: i.version }));
 up.on('error', e => { console.error('atualização:', e?.message); fase('erro') });
 function procurar() {
+  if (lic.atualiza && licenca.hoje() > lic.atualiza) return fase('fim', { ate: lic.atualiza });
   if ((!app.isPackaged && !TESTE.CALC_FEED) || ['procurando', 'baixando', 'pronta'].includes(estado.fase)) return;
   up.checkForUpdates().then(r => r?.downloadPromise).catch(() => {});
 }
@@ -113,19 +122,21 @@ else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } });
   app.whenReady().then(() => {
     Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
-    const minha = e => e.sender === win?.webContents;
-    ipcMain.handle('ler', (e, id) => minha(e) && /^\d{3,12}$/.test(id) ? ler(id, () => win?.webContents.send('verificar')) : null);
+    lerLicenca();
+    const minha = e => e.sender === win?.webContents, pode = e => minha(e) && lic.ok;
+    ipcMain.handle('ler', (e, id) => pode(e) && /^\d{3,12}$/.test(id) ? ler(id, () => win?.webContents.send('verificar')) : null);
     // só devolve o que foi copiado se for link de modelo do MakerWorld
     ipcMain.handle('copiado', async e => { const t = minha(e) ? String(await clipboard.readText()).trim() : ''; return /^https:\/\/(www\.)?makerworld\.com\/\S*models\/\d+\S*$/.test(t) ? t : '' });
     ipcMain.handle('copiar', async (e, t) => { if (minha(e)) await clipboard.writeText(String(t)) });
-    ipcMain.handle('inicio', e => minha(e) ? { versao: app.getVersion(), tarifas: tarifas(), estado, ...lerDados() } : null);
+    ipcMain.handle('inicio', e => !minha(e) ? null : !lic.ok ? { bloqueado: true, motivo: lic.motivo, ate: lic.ate, codigo: licenca.maquina(app.getPath('userData')).codigo, versao: app.getVersion(), estado } : { versao: app.getVersion(), licenca: { nome: lic.nome, ate: lic.ate, atualiza: lic.atualiza }, tarifas: tarifas(), estado, ...lerDados() });
+    ipcMain.handle('ativar', (e, t) => minha(e) && typeof t === 'string' && t.length < 5000 ? ativar(t) : { motivo: 'invalida' });
     // abre só WhatsApp e Instagram, no navegador da pessoa
     ipcMain.handle('contato', (e, q, v) => {
       if (!minha(e) || typeof v !== 'string') return;
       if (q === 'zap' && /^\d{8,15}$/.test(v)) shell.openExternal('https://wa.me/' + (v.length === 10 || v.length === 11 ? '55' + v : v));
       if (q === 'insta' && /^[a-z0-9._]{1,30}$/.test(v)) shell.openExternal('https://www.instagram.com/' + v + '/');
     });
-    ipcMain.handle('gravar', (e, t) => minha(e) && typeof t === 'string' && gravar(t));
+    ipcMain.handle('gravar', (e, t) => pode(e) && typeof t === 'string' && gravar(t));
     ipcMain.handle('exportar', async (e, t) => {
       if (!minha(e)) return; const r = await dialog.showSaveDialog(win, { title: 'Salvar backup', defaultPath: path.join(app.getPath('documents'), `ProYou Lab ${new Date().toLocaleDateString('sv')}.json`), filters: [{ name: 'Backup', extensions: ['json'] }] });
       if (r.canceled || !r.filePath) return ''; try { fs.writeFileSync(r.filePath, String(t)); return 'ok' } catch { return 'erro' }
@@ -138,6 +149,7 @@ else {
     ipcMain.handle('atualizar', e => { if (minha(e) && estado.fase === 'pronta') up.quitAndInstall(true, true) });
     abrir();
     win.webContents.once('did-finish-load', () => { procurar(); buscarTarifas() });
+    setInterval(() => { if (lic.ok && lic.ate && !lerLicenca().ok) win?.webContents.reload() }, 3600e3);
     setInterval(() => { procurar(); buscarTarifas() }, 6 * 3600e3);
   });
 }
