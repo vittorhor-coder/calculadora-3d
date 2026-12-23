@@ -5,11 +5,10 @@ const exe = Buffer.from('instalador de teste'), sha = crypto.createHash('sha512'
 const novas = JSON.parse(fs.readFileSync('tarifas.json')); novas.consulta = '2099-01-02'; novas.estados.PA.d[0][1] = 2;
 const modelo = id => ({ id, title: 'Suporte', license: 'BY', defaultInstanceId: 1, instances: [{ id: 1, title: '0.2mm', extention: { modelInfo: { compatibility: { devProductName: 'A1' }, plates: [{ index: 1, prediction: 5808, weight: 52, filaments: [{ type: 'PLA', color: '#ff8800', usedG: '52' }] }] } } }] });
 let liberar; const liberado = new Promise(r => liberar = r);
-let assina;
 const srv = http.createServer((q, r) => {
   const m = q.url.match(/design\/(\d+)$/), json = x => { r.setHeader('content-type', 'application/json'); r.end(JSON.stringify(x)) };
   if (m) return m[1] === '404404' ? (r.statusCode = 404, r.end()) : json(modelo(+m[1]));
-  if (q.url === '/ativar') { let b = ''; q.on('data', d => b += d).on('end', () => { const j = JSON.parse(b); j.email === 'ana@a.com' ? json({ chave: assina({ n: 'Ana', c: j.codigo }) }) : (r.statusCode = 404, json({ erro: 'nao_achei' })) }); return }
+  if (q.url === '/ativar') { let b = ''; q.on('data', d => b += d).on('end', () => { r.statusCode = JSON.parse(b).chave === 'PYLAAAAABBBBBCCCCC' ? 409 : 404; json({ erro: r.statusCode === 409 ? 'limite' : 'invalida' }) }); return }
   if (q.url.startsWith('/tarifas')) return void liberado.then(() => json(novas)); // só responde quando o teste mandar
   if (/^\/feed\/latest(-linux)?\.yml/.test(q.url)) return r.end(`version: 9.9.9\nfiles:\n  - url: i.exe\n    sha512: ${sha}\n    size: ${exe.length}\npath: i.exe\nsha512: ${sha}\nreleaseDate: '2099-01-01T00:00:00.000Z'\n`);
   if (q.url.startsWith('/feed/i.exe')) return r.end(exe);
@@ -19,7 +18,6 @@ const srv = http.createServer((q, r) => {
   const u = 'http://localhost:' + srv.address().port, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'calc-')); let a;
   // chave de teste: o programa instalado só aceita a chave pública verdadeira
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }), chave = d => { const t = 'PYL1.' + Buffer.from(JSON.stringify(d)).toString('base64url'); return t + '.' + crypto.sign('sha256', Buffer.from(t), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url') };
-  assina = chave;
   const feed = path.join(dir, 'feed.yml'); fs.writeFileSync(feed, `provider: generic\nurl: ${u}/feed\nupdaterCacheDirName: calc-teste\n`);
   try {
     a = await _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--user-data-dir=' + dir, '.'], env: { ...process.env, CALC_TESTE: u, CALC_TARIFAS: u + '/tarifas.json', CALC_FEED: feed, CALC_SERVIDOR: u, CALC_CHAVE: JSON.stringify(publicKey.export({ format: 'jwk' })) } });
@@ -27,10 +25,8 @@ const srv = http.createServer((q, r) => {
     // sem licença não abre; chave de outro computador, vencida ou adulterada não serve
     await p.waitForSelector('#ativacao:not([hidden])'); assert.equal(await p.isVisible('#menu'), false); assert.ok(!await p.evaluate(() => app3d.gravar('{"pedidos":[]}')));
     const cod = await p.innerText('#aCod'), boa = chave({ n: 'Teste', c: cod, u: '2099-01-01' }); assert.match(cod, /^[2-9A-Z]{5}-[2-9A-Z]{5}$/);
-    // ativação pelo e-mail: erro do servidor aparece explicado
-    await p.fill('#aEmail', 'nada@x.com'); await p.click('#aIr'); await p.waitForFunction(() => /Não achei/.test(document.getElementById('aErro').textContent)); await p.click('#aOutro');
     const tenta = async (t, re) => { await p.fill('#aChave', t); await p.click('#aIr'); await p.waitForFunction(r => new RegExp(r).test(document.getElementById('aErro').textContent), re) };
-    await tenta('qualquer coisa', 'não reconhecida'); await tenta(chave({ n: 'X', c: 'AAAAA-AAAAA' }), 'outro computador'); await tenta(chave({ n: 'X', c: cod, v: '2020-01-01' }), 'venceu');
+    await tenta('qualquer coisa', 'não reconhecida'); await tenta('Sua chave: pyl-aaaaa-bbbbb-ccccc obrigado', 'outro computador'); await tenta(chave({ n: 'X', c: 'AAAAA-AAAAA' }), 'outro computador'); await tenta(chave({ n: 'X', c: cod, v: '2020-01-01' }), 'venceu');
     await tenta(boa.replace('PYL1.', 'PYL1.' + 'A'), 'não reconhecida');
     await p.fill('#aChave', 'Olá! Sua chave:\n\n' + boa.replace(/(.{60})/g, '$1\n') + '\n\nEla vale para este computador.'); await p.click('#aIr'); await p.waitForSelector('#painel:not([hidden]) .num');
     const calcular = async l => { await p.click('[data-aba=calc]'); await p.click('[data-modo=link]'); await p.fill('#link', l); await p.click('#ir'); await p.waitForFunction(() => !document.getElementById('ir').disabled); return p.innerText('#total') };

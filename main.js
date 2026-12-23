@@ -68,11 +68,13 @@ let lic = { motivo: 'falta' };
 function lerLicenca() { try { lic = checar(fs.readFileSync(arqLic(), 'utf8')) } catch { lic = { motivo: 'falta' } } return lic }
 function ativar(t) { const l = checar(t); if (l.ok) { fs.writeFileSync(arqLic(), l.chave); lic = l; setTimeout(() => win?.webContents.reload(), 50) } return { ok: !!l.ok, motivo: l.motivo } }
 
-// Ativação pelo e-mail da compra: o servidor confere o pagamento e devolve a chave deste computador.
-const SERVIDOR = TESTE.CALC_SERVIDOR || ''; // endereço do servidor de licenças; vazio esconde essa opção
-async function ativarEmail(email) {
+// Chave curta da compra (PYL-XXXXX-XXXXX-XXXXX): o servidor confere e devolve a licença deste computador.
+const SERVIDOR = TESTE.CALC_SERVIDOR || 'https://licenca.proyoulab.workers.dev'; // servidor de licenças (Cloudflare)
+async function ativarTexto(t) {
+  if (/PYL1\./.test(t.replace(/\s+/g, ''))) return ativar(t);
+  const m = t.toUpperCase().match(/PYL[\s-]*((?:[2-9A-HJ-NP-Z][\s-]*){15})(?![0-9A-Z])/); if (!m) return { motivo: 'invalida' }; if (!SERVIDOR) return { motivo: 'servidor' };
   try {
-    const r = await net.fetch(SERVIDOR + '/ativar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, codigo: licenca.maquina(app.getPath('userData')).codigo }), signal: AbortSignal.timeout(20000) });
+    const r = await net.fetch(SERVIDOR + '/ativar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chave: 'PYL' + m[1].replace(/[\s-]/g, ''), codigo: licenca.maquina(app.getPath('userData')).codigo }), signal: AbortSignal.timeout(20000) });
     const j = await r.json(); return j.chave ? ativar(j.chave) : { motivo: String(j.erro || 'servidor') };
   } catch { return { motivo: 'rede' } }
 }
@@ -137,9 +139,8 @@ else {
     // só devolve o que foi copiado se for link de modelo do MakerWorld
     ipcMain.handle('copiado', async e => { const t = minha(e) ? String(await clipboard.readText()).trim() : ''; return /^https:\/\/(www\.)?makerworld\.com\/\S*models\/\d+\S*$/.test(t) ? t : '' });
     ipcMain.handle('copiar', async (e, t) => { if (minha(e)) await clipboard.writeText(String(t)) });
-    ipcMain.handle('inicio', e => !minha(e) ? null : !lic.ok ? { bloqueado: true, porEmail: !!SERVIDOR, motivo: lic.motivo, ate: lic.ate, codigo: licenca.maquina(app.getPath('userData')).codigo, versao: app.getVersion(), estado } : { versao: app.getVersion(), licenca: { nome: lic.nome, ate: lic.ate, atualiza: lic.atualiza }, tarifas: tarifas(), estado, ...lerDados() });
-    ipcMain.handle('ativarEmail', (e, t) => minha(e) && SERVIDOR && typeof t === 'string' && t.length < 200 ? ativarEmail(t) : { motivo: 'servidor' });
-    ipcMain.handle('ativar', (e, t) => minha(e) && typeof t === 'string' && t.length < 5000 ? ativar(t) : { motivo: 'invalida' });
+    ipcMain.handle('inicio', e => !minha(e) ? null : !lic.ok ? { bloqueado: true, online: !!SERVIDOR, motivo: lic.motivo, ate: lic.ate, codigo: licenca.maquina(app.getPath('userData')).codigo, versao: app.getVersion(), estado } : { versao: app.getVersion(), licenca: { nome: lic.nome, ate: lic.ate, atualiza: lic.atualiza }, tarifas: tarifas(), estado, ...lerDados() });
+    ipcMain.handle('ativar', (e, t) => minha(e) && typeof t === 'string' && t.length < 5000 ? ativarTexto(t) : { motivo: 'invalida' });
     // abre só WhatsApp e Instagram, no navegador da pessoa
     ipcMain.handle('contato', (e, q, v) => {
       if (!minha(e) || typeof v !== 'string') return;

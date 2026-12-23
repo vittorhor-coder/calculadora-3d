@@ -200,18 +200,18 @@ function abreClientes() { if (D.clientes) return false; D.clientes = []; [...D.p
 function telaAtivar(x) {
   $('ativacao').hidden = false; $('menu').hidden = $('corpo').hidden = true; $('aCod').textContent = x.codigo; $('aVer').textContent = x.versao;
   const antes = x.motivo === 'venceu' ? `Sua licença venceu em ${dia(x.ate)}. ` : x.motivo === 'outro' ? 'A licença guardada aqui é de outro computador. ' : '';
-  let email = x.porEmail; const modo = () => {
-    $('aModoEmail').hidden = !email; $('aModoChave').hidden = email; $('aTroca').hidden = !x.porEmail; $('aErro').hidden = true; $('aOutro').textContent = email ? 'Tenho uma chave de licença' : 'Ativar com o e-mail da compra';
-    $('aTxt').textContent = antes + (email ? 'Digite o e-mail que você usou na compra. Precisa de internet só agora.' : 'Envie o código abaixo para quem te vendeu o programa e cole aqui a chave que você receber.') + ' O que você já cadastrou continua guardado.';
-    $(email ? 'aEmail' : 'aChave').focus();
+  let mostra = !x.online; const modo = () => {
+    $('aModoChave').hidden = !mostra; $('aTroca').hidden = !x.online || mostra; $('aOutro').textContent = 'Ativar sem internet';
+    $('aTxt').textContent = antes + (x.online ? 'Cole a chave que você recebeu na compra e clique em Ativar.' : 'Envie o código abaixo para quem te vendeu o programa e cole aqui a chave que você receber.') + (mostra && x.online ? ' Sem internet, envie o código abaixo para quem te vendeu e peça a chave longa.' : '');
   };
-  modo(); $('aOutro').onclick = () => { email = !email; modo() };
+  modo(); $('aChave').focus(); $('aOutro').onclick = () => { mostra = true; modo() };
+  $('aChave').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('fAtiva').requestSubmit() } };
   $('aCopiar').onclick = async e => { await app3d.copiar(x.codigo); e.target.textContent = 'Copiado'; setTimeout(() => e.target.textContent = 'Copiar código', 1800) };
   $('fAtiva').onsubmit = async e => {
     e.preventDefault(); $('aIr').disabled = true; $('aIr').textContent = 'Conferindo…'; $('aErro').hidden = true;
-    const r = await (email ? app3d.ativarEmail($('aEmail').value.trim()) : app3d.ativar($('aChave').value)); if (r.ok) return; // o programa recarrega a tela sozinho
+    const r = await app3d.ativar($('aChave').value); if (r.ok) return; // o programa recarrega a tela sozinho
     $('aIr').disabled = false; $('aIr').textContent = 'Ativar'; $('aErro').hidden = false;
-    $('aErro').textContent = { outro: 'Esta chave foi feita para outro computador. Peça uma nova com o código acima.', venceu: 'Esta chave já venceu. Peça uma nova.', dados: 'Confira o e-mail digitado.', nao_achei: 'Não achei uma compra com esse e-mail. Confira se é o mesmo do pagamento. Se você acabou de pagar, espere uns minutos e tente de novo.', cancelada: 'Essa compra foi cancelada ou reembolsada.', limite: 'Essa compra já foi ativada em outro computador. Fale com quem te vendeu para trocar.', espere: 'Muitas tentativas. Espere uma hora e tente de novo.', rede: 'Sem conexão com o servidor. Confira sua internet e tente de novo.' }[r.motivo] || (email ? 'O servidor não respondeu direito. Tente de novo daqui a pouco.' : 'Chave não reconhecida. Copie a mensagem inteira que você recebeu e cole de novo.');
+    $('aErro').textContent = { outro: 'Esta chave foi feita para outro computador. Peça uma nova com o código acima.', venceu: 'Esta chave já venceu. Peça uma nova.', cancelada: 'Essa chave foi cancelada.', servidor: 'O servidor não respondeu direito. Tente de novo daqui a pouco.', limite: 'Essa chave já está em uso em outro computador. Fale com quem te vendeu para trocar.', espere: 'Muitas tentativas. Espere uma hora e tente de novo.', rede: 'Sem conexão com o servidor. Confira sua internet e tente de novo.' }[r.motivo] || 'Chave não reconhecida. Copie a chave inteira, do jeito que você recebeu, e cole de novo.';
   };
 }
 app3d.inicio().then(x => {
