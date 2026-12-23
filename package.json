@@ -1,0 +1,52 @@
+{
+  "name": "calculadora-3d",
+  "productName": "Calculadora 3D",
+  "version": "1.1.0",
+  "main": "main.js",
+  "description": "Calculadora de custo de impressão 3D",
+  "author": "Calculadora 3D",
+  "build": {
+    "appId": "br.calculadora3d.app",
+    "directories": {
+      "output": "saida"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "calculadora.html",
+      "estilo.css",
+      "dados.js",
+      "calculo.js",
+      "app.js",
+      "icone.png",
+      "tarifas.json",
+      "node_modules/**/*"
+    ],
+    "extraResources": [
+      "app-update.yml"
+    ],
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
+    "win": {
+      "target": "dir",
+      "icon": "icone.ico"
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
+  },
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "teste": "node teste/teste.js",
+    "montar": "node scripts/montar.js"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

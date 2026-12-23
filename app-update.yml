@@ -1,0 +1,4 @@
+provider: github
+owner: vittorhor-coder
+repo: calculadora-3d
+updaterCacheDirName: calculadora-3d-updater

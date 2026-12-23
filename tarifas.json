@@ -1,0 +1,32 @@
+{
+  "consulta": "2026-12-23",
+  "estados": {
+    "AC": {"nome":"Acre","icms":19,"d":[["Energisa Acre",0.891]]},
+    "AL": {"nome":"Alagoas","icms":20,"d":[["Equatorial Alagoas",0.851]]},
+    "AP": {"nome":"Amapá","icms":18,"d":[["CEA Equatorial",0.825]]},
+    "AM": {"nome":"Amazonas","icms":20,"d":[["Amazonas Energia",0.876]]},
+    "BA": {"nome":"Bahia","icms":20.5,"d":[["Neoenergia Coelba",0.878]]},
+    "CE": {"nome":"Ceará","icms":20,"d":[["Enel Ceará",0.702]]},
+    "DF": {"nome":"Distrito Federal","icms":20,"d":[["Neoenergia Brasília",0.834]]},
+    "ES": {"nome":"Espírito Santo","icms":17,"d":[["EDP Espírito Santo",0.844]]},
+    "GO": {"nome":"Goiás","icms":19,"d":[["Equatorial Goiás",0.954]]},
+    "MA": {"nome":"Maranhão","icms":23,"d":[["Equatorial Maranhão",0.889]]},
+    "MT": {"nome":"Mato Grosso","icms":17,"d":[["Energisa Mato Grosso",0.899]]},
+    "MS": {"nome":"Mato Grosso do Sul","icms":17,"d":[["Energisa Mato Grosso do Sul",0.987]]},
+    "MG": {"nome":"Minas Gerais","icms":18,"d":[["Cemig",0.903,"maior parte do estado"],["Energisa Minas Rio",0.919,"Zona da Mata"]]},
+    "PA": {"nome":"Pará","icms":19,"d":[["Equatorial Pará",1.043]]},
+    "PB": {"nome":"Paraíba","icms":20,"d":[["Energisa Paraíba",0.71]]},
+    "PR": {"nome":"Paraná","icms":19,"d":[["Copel",0.768]]},
+    "PE": {"nome":"Pernambuco","icms":20.5,"d":[["Neoenergia Pernambuco",0.799]]},
+    "PI": {"nome":"Piauí","icms":22.5,"d":[["Equatorial Piauí",1.005]]},
+    "RJ": {"nome":"Rio de Janeiro","icms":18,"d":[["Light",0.881,"capital e Baixada"],["Enel Rio",1.061,"Niterói, Lagos e interior"]]},
+    "RN": {"nome":"Rio Grande do Norte","icms":20,"d":[["Neoenergia Cosern",0.776]]},
+    "RS": {"nome":"Rio Grande do Sul","icms":17,"d":[["RGE",0.945,"interior"],["CEEE Equatorial",1.004,"Porto Alegre e litoral"]]},
+    "RO": {"nome":"Rondônia","icms":19.5,"d":[["Energisa Rondônia",0.886]]},
+    "RR": {"nome":"Roraima","icms":20,"d":[["Roraima Energia",0.789]]},
+    "SC": {"nome":"Santa Catarina","icms":17,"d":[["Celesc",0.76]]},
+    "SP": {"nome":"São Paulo","icms":18,"d":[["Enel São Paulo",0.789,"capital e Grande SP"],["CPFL Paulista",0.739,"Campinas, Ribeirão Preto, Bauru"],["CPFL Piratininga",0.759,"Sorocaba, Jundiaí, Santos"],["CPFL Santa Cruz",0.813,"Avaré, Ourinhos"],["EDP São Paulo",0.802,"Guarulhos, Vale do Paraíba"],["Neoenergia Elektro",0.892,"Rio Claro, Limeira, Atibaia"],["Energisa Sul-Sudeste",0.814,"Presidente Prudente, Bragança"]]},
+    "SE": {"nome":"Sergipe","icms":20,"d":[["Energisa Sergipe",0.755]]},
+    "TO": {"nome":"Tocantins","icms":20,"d":[["Energisa Tocantins",0.993]]}
+  }
+}
