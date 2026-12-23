@@ -6,7 +6,7 @@ Aplicativo de Windows que calcula o custo de uma impressão 3D a partir do link 
 
 ## Como mudar
 - **Tarifas de energia:** edite `tarifas.json` e mude a data em `consulta`. Os aplicativos pegam o valor novo sem instalar nada. Não mude a ordem das distribuidoras: a escolha da pessoa é guardada pela posição.
-- **Programa:** faça a mudança, aumente `version` no `package.json` e envie a etiqueta com o mesmo número (`git tag v1.2.0 && git push --tags`). O GitHub testa, monta e publica.
+- **Programa:** faça a mudança e aumente `version` no `package.json`. Depois abra a aba Actions, escolha **Publicar versão** e clique em **Run workflow**. O GitHub testa, monta e publica.
 
 ## Arquivos
 - `main.js`: janela, leitura do MakerWorld, tarifas e atualização

@@ -1,20 +1,25 @@
-# Ao enviar uma etiqueta v1.2.3, testa, monta o instalador e publica a versão. Os aplicativos instalados se atualizam sozinhos.
+# Botão "Run workflow" na aba Actions: testa, monta o instalador e publica a versão que está no package.json.
+# Os aplicativos instalados se atualizam sozinhos.
 name: Publicar versão
-on:
-  push:
-    tags: ['v*']
+on: workflow_dispatch
 permissions:
   contents: write
+concurrency: publicar
 jobs:
   publicar:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    env: { GH_TOKEN: '${{ github.token }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm ci
+      - name: Conferir se a versão é nova
+        run: |
+          V=v$(node -p "require('./package.json').version"); echo "V=$V" >> "$GITHUB_ENV"
+          if gh release view "$V" >/dev/null 2>&1; then echo "::error::A versão $V já foi publicada. Aumente o número no package.json."; exit 1; fi
+      - run: npm ci && node node_modules/electron/install.js
       - run: sudo apt-get update && sudo apt-get install -y nsis xvfb
       - run: xvfb-run -a npm run teste
       - run: npm run montar
-      - run: gh release create "$GITHUB_REF_NAME" saida/Instalar-Calculadora-3D.exe saida/latest.yml --title "Calculadora 3D $GITHUB_REF_NAME" --generate-notes
-        env: { GH_TOKEN: '${{ github.token }}' }
+      - run: gh release create "$V" saida/Instalar-Calculadora-3D.exe saida/latest.yml --target "$GITHUB_SHA" --title "Calculadora 3D $V" --generate-notes
