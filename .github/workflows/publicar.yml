@@ -22,4 +22,4 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y nsis xvfb
       - run: xvfb-run -a npm run teste
       - run: npm run montar
-      - run: gh release create "$V" saida/Instalar-Calculadora-3D.exe saida/latest.yml --target "$GITHUB_SHA" --title "Calculadora 3D $V" --generate-notes
+      - run: gh release create "$V" saida/Instalar-ProYou-Lab.exe saida/latest.yml --target "$GITHUB_SHA" --title "ProYou Lab $V" --generate-notes

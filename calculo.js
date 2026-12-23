@@ -25,13 +25,13 @@ function consumo(c, tipos) {
   }
   return { w: w || t.PLA, est };
 }
-// fil: [{tipo, g}] de uma impressão; horas: tempo de uma impressão
+// fil: [{tipo, g, preco por kg (opcional)}] de uma impressão; horas: tempo de uma impressão
 function calcular(c, fil, horas, pecas, vezes) {
   pecas = Math.max(1, Math.floor(num(pecas))); vezes = Math.max(1, Math.floor(num(vezes)));
   const g = {}; for (const f of fil) { const m = base(f.tipo, c.mats); g[m] = (g[m] || 0) + f.g }
   const { w, est } = consumo(c, Object.keys(g)), kwh = w * horas / 1000, un = 1 / pecas;
   const p = {
-    filamento: Object.entries(g).reduce((s, [m, x]) => s + x / 1000 * num(c.mats[m]), 0) * un,
+    filamento: fil.reduce((s, f) => s + f.g / 1000 * (f.preco ?? num(c.mats[base(f.tipo, c.mats)])), 0) * un,
     energia: kwh * precoKwh(c) * un,
     desgaste: horas * (num(c.impPreco) / Math.max(1, num(c.impVida)) + num(c.manut)) * un
   };

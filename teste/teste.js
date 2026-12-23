@@ -18,9 +18,23 @@ const srv = http.createServer((q, r) => {
   try {
     a = await _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--user-data-dir=' + dir, '.'], env: { ...process.env, CALC_TESTE: u, CALC_TARIFAS: u + '/tarifas.json', CALC_FEED: feed } });
     const p = await a.firstWindow(), erros = []; a.process().stderr.on('data', d => /atualiza/.test(d) && console.error(String(d))); p.on('pageerror', e => erros.push(e.message));
-    const calcular = async l => { await p.fill('#link', l); await p.click('#ir'); await p.waitForFunction(() => !document.getElementById('ir').disabled); return p.innerText('#total') };
+    const calcular = async l => { await p.click('[data-aba=calc]'); await p.fill('#link', l); await p.click('#ir'); await p.waitForFunction(() => !document.getElementById('ir').disabled); return p.innerText('#total') };
     await p.waitForFunction(() => document.getElementById('versao').textContent);
     assert.match(await calcular('https://makerworld.com/pt/models/1723186-x#profileId-1'), /6,84/);
+    const grava = () => JSON.parse(fs.readFileSync(path.join(dir, 'dados.json')));
+    // filamento cadastrado muda o preço do cálculo
+    await p.click('[data-aba=filamentos]'); await p.click('[data-novo-fil]');
+    await p.fill('#fMarca', 'Voolt3D'); await p.fill('#fCor', 'Laranja <b>'); await p.fill('#fHex', '#ff8800'); await p.fill('#fPreco', '200'); await p.fill('#fResta', '300'); await p.click('#fFil .pri');
+    await p.click('[data-aba=calc]'); assert.match(await p.innerText('#partes'), /R\$\s10,40/);
+    // pedido a partir do cálculo
+    await p.click('#pedir'); assert.equal(await p.inputValue('#pProduto'), 'Suporte'); await p.fill('#pCliente', 'Ana'); await p.fill('#pQtd', '2'); await p.click('#fPedido .pri');
+    await p.click('[data-aba=pedidos]'); assert.equal(grava().filamentos[0].resta, 300);
+    await p.click('[data-vai=fazendo]'); assert.equal(Math.round(grava().filamentos[0].resta), 196);
+    await p.click('[data-vai=pronto]'); await p.click('[data-vai=entregue]'); assert.equal(Math.round(grava().filamentos[0].resta), 196);
+    await p.selectOption('#pVer', 'lista'); await p.selectOption('[data-st]', 'novo'); assert.equal(grava().filamentos[0].resta, 300);
+    await p.selectOption('#pVer', 'quadro'); await p.dragAndDrop('.ped', '[data-col=fazendo]'); assert.equal(grava().pedidos[0].status, 'fazendo');
+    await p.click('[data-aba=painel]'); assert.deepEqual(await p.$$eval('.num', l => l.map(x => x.textContent)), ['1', '1', '1', '0']);
+    await p.click('[data-aba=calc]'); await p.selectOption('[data-uso]', '');
     await calcular('https://makerworld.com/en/models/404404'); assert.match(await p.innerText('#msg'), /não existe mais/);
     await p.waitForSelector('#nova:not([hidden])', { timeout: 20000 }); assert.match(await p.innerText('#novaTxt'), /9\.9\.9/);
     await p.waitForFunction(() => document.getElementById('consulta').textContent === '02/01/2099', null, { timeout: 15000 });

@@ -1,10 +1,34 @@
-const { app, BrowserWindow, ipcMain, clipboard, Menu, net } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, Menu, net, dialog } = require('electron');
 const path = require('path'), fs = require('fs');
 const { autoUpdater, NsisUpdater } = require('electron-updater');
 const TESTE = app.isPackaged ? {} : process.env; // endereços de teste só valem fora do programa instalado
 const REPO = 'vittorhor-coder/calculadora-3d';
 const SITE = TESTE.CALC_TESTE || 'https://makerworld.com';
+// Os dados continuam na pasta da antiga Calculadora 3D, para ninguém perder nada na mudança de nome.
+if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'Calculadora 3D'));
+app.commandLine.appendSwitch('lang', 'pt-BR'); // datas e números no formato brasileiro
 let win, vez = 0;
+
+/* ---------- dados do sistema: um arquivo, com uma cópia por dia ---------- */
+const arq = () => path.join(app.getPath('userData'), 'dados.json'), copias = () => path.join(app.getPath('userData'), 'copias');
+const lerJson = a => { const d = JSON.parse(fs.readFileSync(a, 'utf8')); if (!d || !Array.isArray(d.pedidos)) throw Error('formato'); return d };
+const listaCopias = () => { try { return fs.readdirSync(copias()).filter(f => /^dados-\d{4}-\d\d-\d\d\.json$/.test(f)).sort() } catch { return [] } };
+function lerDados() {
+  if (!fs.existsSync(arq()) && !listaCopias().length) return { dados: null };
+  try {
+    const dados = lerJson(arq()), d = new Date(), nome = `dados-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+    try { fs.mkdirSync(copias(), { recursive: true }); if (!listaCopias().includes(nome)) fs.copyFileSync(arq(), path.join(copias(), nome)); for (const f of listaCopias().slice(0, -14)) fs.unlinkSync(path.join(copias(), f)) } catch {}
+    return { dados };
+  } catch {
+    try { fs.renameSync(arq(), arq() + '.com-problema-' + Date.now()) } catch {}
+    for (const f of listaCopias().reverse()) try { const dados = lerJson(path.join(copias(), f)); gravar(JSON.stringify(dados)); return { dados, recuperado: true } } catch {}
+    return { dados: null };
+  }
+}
+// Grava em um arquivo ao lado e troca, para nunca ficar pela metade.
+function gravar(t) {
+  try { const d = JSON.parse(t); if (!Array.isArray(d.pedidos)) return false; const n = arq() + '.novo', f = fs.openSync(n, 'w'); try { fs.writeSync(f, t); fs.fsyncSync(f) } finally { fs.closeSync(f) } fs.renameSync(n, arq()); return true } catch (e) { console.error('gravar:', e.message); return false }
+}
 
 // Roda dentro da página do MakerWorld e devolve os dados do modelo.
 const LER = id => `(async()=>{
@@ -74,7 +98,7 @@ function procurar() {
 }
 
 function abrir() {
-  win = new BrowserWindow({ width: 1180, height: 860, minWidth: 420, minHeight: 560, show: false, title: 'Calculadora 3D', icon: path.join(__dirname, 'icone.png'), backgroundColor: '#ff7a1a',
+  win = new BrowserWindow({ width: 1400, height: 900, minWidth: 420, minHeight: 560, show: false, title: 'ProYou Lab', icon: path.join(__dirname, 'icone.png'), backgroundColor: '#0a111b',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', e => e.preventDefault());
@@ -82,7 +106,7 @@ function abrir() {
   win.webContents.on('context-menu', (_e, p) => { if (p.isEditable || p.selectionText) Menu.buildFromTemplate([{ role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Colar', enabled: p.isEditable }, { role: 'selectAll', label: 'Selecionar tudo' }]).popup() });
   win.once('ready-to-show', () => win.show());
   win.on('closed', () => app.quit());
-  win.loadFile('calculadora.html');
+  win.loadFile('index.html');
 }
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -94,7 +118,16 @@ else {
     // só devolve o que foi copiado se for link de modelo do MakerWorld
     ipcMain.handle('copiado', async e => { const t = minha(e) ? String(await clipboard.readText()).trim() : ''; return /^https:\/\/(www\.)?makerworld\.com\/\S*models\/\d+\S*$/.test(t) ? t : '' });
     ipcMain.handle('copiar', async (e, t) => { if (minha(e)) await clipboard.writeText(String(t)) });
-    ipcMain.handle('inicio', e => minha(e) ? { versao: app.getVersion(), tarifas: tarifas(), estado } : null);
+    ipcMain.handle('inicio', e => minha(e) ? { versao: app.getVersion(), tarifas: tarifas(), estado, ...lerDados() } : null);
+    ipcMain.handle('gravar', (e, t) => minha(e) && typeof t === 'string' && gravar(t));
+    ipcMain.handle('exportar', async (e, t) => {
+      if (!minha(e)) return; const r = await dialog.showSaveDialog(win, { title: 'Salvar backup', defaultPath: path.join(app.getPath('documents'), `ProYou Lab ${new Date().toLocaleDateString('sv')}.json`), filters: [{ name: 'Backup', extensions: ['json'] }] });
+      if (r.canceled || !r.filePath) return ''; try { fs.writeFileSync(r.filePath, String(t)); return 'ok' } catch { return 'erro' }
+    });
+    ipcMain.handle('importar', async e => {
+      if (!minha(e)) return; const r = await dialog.showOpenDialog(win, { title: 'Escolha o backup', properties: ['openFile'], filters: [{ name: 'Backup', extensions: ['json'] }] });
+      try { return r.canceled ? '' : fs.readFileSync(r.filePaths[0], 'utf8') } catch { return 'erro' }
+    });
     ipcMain.handle('procurar', e => { if (minha(e)) { procurar(); buscarTarifas() } });
     ipcMain.handle('atualizar', e => { if (minha(e) && estado.fase === 'pronta') up.quitAndInstall(true, true) });
     abrir();

@@ -1,24 +1,21 @@
 {
   "name": "calculadora-3d",
-  "productName": "Calculadora 3D",
-  "version": "1.1.0",
+  "productName": "ProYou Lab",
+  "version": "2.0.0",
   "main": "main.js",
-  "description": "Calculadora de custo de impressão 3D",
-  "author": "Calculadora 3D",
+  "description": "Sistema para quem vende impressão 3D",
+  "author": "ProYou Lab",
   "build": {
-    "appId": "br.calculadora3d.app",
+    "appId": "br.proyoulab.app",
     "directories": {
       "output": "saida"
     },
     "files": [
-      "main.js",
-      "preload.js",
-      "calculadora.html",
+      "*.js",
+      "index.html",
       "estilo.css",
-      "dados.js",
-      "calculo.js",
-      "app.js",
       "icone.png",
+      "logo.png",
       "tarifas.json",
       "node_modules/**/*"
     ],

@@ -14,3 +14,5 @@ const IMPRESSORAS = {
   'H2S': { w: { PLA: 200, PETG: 180, PC: 330 } },
   'H2D': { w: { PLA: 197, PETG: 150, PC: 395 } }
 };
+
+const STATUS = { novo: 'Não começou', fazendo: 'Fazendo', pronto: 'Pronto', entregue: 'Entregue', cancelado: 'Cancelado' };

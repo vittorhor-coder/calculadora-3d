@@ -1,13 +1,6 @@
-const $ = id => document.getElementById(id), brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const dec = (v, n = 1) => v.toLocaleString('pt-BR', { maximumFractionDigits: n });
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const tempo = s => { const m = Math.round(s / 60); return (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60) + ' min' };
-const ler = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) ?? v } catch { return v } };
-const gravar = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-const novo = () => structuredClone(PADRAO);
-const s0 = ler('cfg', {}); let C = { ...novo(), ...s0, mats: { ...PADRAO.mats, ...s0.mats } };
-let M = null, perfil = null, off = new Set(), linkAtual = '', R = null, vez = 0;
-const PARTES = [['filamento', 'Filamento', '#ff7a1a'], ['energia', 'Energia', '#e8b400'], ['desgaste', 'Desgaste da impressora', '#2f6fed'], ['falhas', 'Reserva para falhas', '#8b919b'], ['trabalho', 'Seu trabalho', '#12936e'], ['extras', 'Embalagem e extras', '#b04fd6']];
+// Calculadora, energia, ajustes e abertura do programa.
+let C = null, escolha = {}, M = null, perfil = null, off = new Set(), linkAtual = '', R = null, vez = 0;
+const PARTES = [['filamento', 'Filamento', '#3d8fe0'], ['energia', 'Energia', '#c98f1f'], ['desgaste', 'Desgaste da impressora', '#8f6be0'], ['falhas', 'Reserva para falhas', '#8b98a8'], ['trabalho', 'Seu trabalho', '#1f9a94'], ['extras', 'Embalagem e extras', '#d9694a']];
 const msg = t => { $('msg').textContent = t };
 
 /* ---------- leitura do link ---------- */
@@ -29,10 +22,10 @@ async function buscar(texto) {
     if (!m.perfis.length) { manual(m.nome); return msg('Esse modelo não tem perfil de impressão. Fatie no Bambu Studio e digite o peso e o tempo abaixo.') }
     M = m; linkAtual = texto.trim();
     perfil = m.perfis.find(p => String(p.id) === l.perfil) || m.perfis.find(p => p.id === m.padrao) || m.perfis[0];
-    off.clear(); $('pecas').value = $('vezes').value = 1; telaModelo(); msg('Pronto. Peso e tempo vieram do perfil do MakerWorld.');
+    off.clear(); escolha = {}; $('pecas').value = $('vezes').value = 1; telaModelo(); msg('Pronto. Peso e tempo vieram do perfil do MakerWorld.');
   } catch (e) { console.error(e); msg('Algo deu errado ao ler esse modelo. Tente de novo.') } finally { if (vale()) $('ir').disabled = false }
 }
-function manual(nome) { vez++; $('ir').disabled = false; M = { manual: true, nome: nome || 'Minha peça', perfis: [] }; linkAtual = ''; aba('calc'); msg('Digite o peso e o tempo que o fatiador mostrou.'); telaModelo() }
+function manual(nome) { vez++; $('ir').disabled = false; M = { manual: true, nome: nome || 'Minha peça', perfis: [] }; escolha = {}; linkAtual = ''; aba('calc'); msg('Digite o peso e o tempo que o fatiador mostrou.'); telaModelo() }
 
 /* ---------- tela de cálculo ---------- */
 function telaModelo() {
@@ -46,7 +39,7 @@ function telaModelo() {
   telaPlacas();
 }
 function telaPlacas() {
-  $('placas').innerHTML = M.manual ? '' : perfil.placas.map((p, i) => `<label class="pl"><input type="checkbox" data-i="${i}" ${off.has(i) ? '' : 'checked'}><span>${esc(p.nome)} <span>${p.fil.map(f => `<i class="cor" style="background:${/^#[0-9a-f]{3,8}$/i.test(f.cor) ? f.cor : '#888'}"></i>${esc(f.tipo)}`).join(' ')}</span></span><b>${dec(p.g)} g</b><b>${tempo(p.s)}</b></label>`).join('');
+  $('placas').innerHTML = M.manual ? '' : perfil.placas.map((p, i) => `<label class="pl"><input type="checkbox" data-i="${i}" ${off.has(i) ? '' : 'checked'}><span>${esc(p.nome)} <span>${p.fil.map(f => `<i class="cor" style="background:${cor(f.cor)}"></i>${esc(f.tipo)}`).join(' ')}</span></span><b>${dec(p.g)} g</b><b>${tempo(p.s)}</b></label>`).join('');
   conta();
 }
 function conta() {
@@ -56,26 +49,40 @@ function conta() {
   let fil = [], h = 0;
   if (M?.manual) { fil = [{ tipo: $('mM').value, g: num($('mG').value) }]; h = num($('mH').value) }
   else if (M) perfil.placas.forEach((p, i) => { if (!off.has(i)) { fil.push(...p.fil); h += p.s / 3600 } });
+  fil = usos(fil);
   R = calcular(C, fil, h, $('pecas').value, $('vezes').value);
   if (!M) R = { ...R, custo: 0, venda: 0, lucro: 0, p: {} };
+  R.uso = Object.values(fil.filter(f => f.id).reduce((o, f) => { (o[f.id] ||= { id: f.id, g: 0 }).g += f.g / R.pecas; return o }, {})); R.h = h / R.pecas;
   const g = Object.values(R.g).reduce((a, b) => a + b, 0);
   $('total').textContent = brl(R.custo);
   $('sub').textContent = !M ? 'Cole um link para começar' : R.n > 1 ? `${R.n} peças custam ${brl(R.custo * R.n)}` : `${dec(g)} g em ${tempo(h * 3600)}`;
   if (M) $('fatos').textContent = `${dec(g)} g de filamento, ${tempo(h * 3600)} na ${C.imp}`;
-  const desc = { filamento: Object.entries(R.g).map(([m, x]) => `${dec(x)} g de ${m} a ${brl(num(C.mats[m]))}/kg`).join(', '), energia: `${dec(R.kwh, 3)} kWh (${dec(R.w, 0)} W${R.est ? ', estimado' : ''}) a ${brl(precoKwh(C))}`, desgaste: `${brl(num(C.impPreco) / Math.max(1, num(C.impVida)) + num(C.manut))} por hora`, falhas: `${dec(num(C.falha))}% do custo de impressão` };
+  const desc = { filamento: fil.map(f => `${dec(f.g)} g de ${f.tipo} a ${brl(f.preco)}/kg`).join(', '), energia: `${dec(R.kwh, 3)} kWh (${dec(R.w, 0)} W${R.est ? ', estimado' : ''}) a ${brl(precoKwh(C))}`, desgaste: `${brl(num(C.impPreco) / Math.max(1, num(C.impVida)) + num(C.manut))} por hora`, falhas: `${dec(num(C.falha))}% do custo de impressão` };
   if (M && (R.pecas > 1)) for (const k of ['filamento', 'energia']) desc[k] += `, dividido por ${R.pecas}`;
   const vis = PARTES.filter(([k]) => R.p[k] > 0);
   $('partes').innerHTML = vis.map(([k, n, c]) => `<li><i style="background:${c}"></i><span>${n}</span><b>${brl(R.p[k])}</b>${desc[k] ? `<small>${esc(desc[k])}</small>` : ''}</li>`).join('');
   rolo(vis); $('venda').textContent = brl(R.venda);
   $('lucroTxt').textContent = M ? `Sobra ${brl(R.lucro)} por peça` : '';
-  $('copiar').disabled = $('salvar').disabled = !M || !R.custo;
+  $('pedir').disabled = $('copiar').disabled = $('salvar').disabled = !M || !R.custo;
+}
+// Junta o que a impressão pede por material e cor e liga cada um a um filamento da estante.
+const rgb = h => [1, 3, 5].map(i => parseInt(cor(h).padEnd(7, '0').slice(i, i + 2), 16) || 0), longe = (a, b) => rgb(a).reduce((s, v, i) => s + (v - rgb(b)[i]) ** 2, 0);
+function usos(lista) {
+  const j = {}; for (const f of lista) { const t = base(f.tipo, C.mats), k = t + '|' + (f.cor || ''); (j[k] ||= { k, tipo: t, cor: f.cor, g: 0 }).g += f.g }
+  const l = Object.values(j).map(f => {
+    const op = D.filamentos.filter(x => x.material === f.tipo).sort((a, b) => f.cor ? longe(a.hex, f.cor) - longe(b.hex, f.cor) : b.resta - a.resta);
+    let id = escolha[f.k] ?? op[0]?.id ?? ''; if (id && !fil(id)) id = '';
+    return { ...f, op, id, preco: id ? porKg(fil(id)) : num(C.mats[f.tipo]) };
+  });
+  $('usos').innerHTML = l.map(f => { const x = fil(f.id), q = f.g * Math.max(1, num($('vezes').value)); return `<div class="us"><span><i class="cor" style="background:${cor(f.cor)}"></i>${esc(f.tipo)}, ${dec(f.g)} g</span><select data-uso="${esc(f.k)}" aria-label="Filamento para ${esc(f.tipo)}"><option value="">Preço médio, ${brl(num(C.mats[f.tipo]))} por kg</option>${f.op.map(o => `<option value="${esc(o.id)}" ${o.id === f.id ? 'selected' : ''}>${esc(o.cor)}, ${esc(o.marca)}, ${brl(porKg(o))} por kg</option>`).join('')}</select>${x && x.resta < q ? `<small>Só tem ${dec(x.resta, 0)} g deste filamento.</small>` : ''}</div>` }).join('');
+  return l;
 }
 // Carretel: cada fatia do filamento enrolado é uma parte do custo.
 function rolo(vis) {
   const L = 2 * Math.PI * 72; let a = 0;
   const arcos = vis.map(([k, , c]) => { const t = R.p[k] / R.custo * L, s = `<circle cx="120" cy="120" r="72" fill="none" stroke="${c}" stroke-width="52" stroke-dasharray="${t} ${L - t}" stroke-dashoffset="${-a}" transform="rotate(-90 120 120)"/>`; a += t; return s }).join('');
   const voltas = [52, 60, 68, 76, 84, 92].map(r => `<circle cx="120" cy="120" r="${r}" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="1.6"/>`).join('');
-  $('rolo').innerHTML = `<circle cx="120" cy="120" r="116" fill="#2a2e35"/><circle cx="120" cy="120" r="104" fill="#3a3f48"/>${arcos}${voltas}<circle cx="120" cy="120" r="46" fill="#2a2e35"/>${[0, 60, 120, 180, 240, 300].map(d => `<circle cx="120" cy="87" r="6" fill="var(--painel)" transform="rotate(${d} 120 120)"/>`).join('')}<circle cx="120" cy="120" r="21" fill="var(--painel)"/>`;
+  $('rolo').innerHTML = `<circle cx="120" cy="120" r="116" fill="#22314a"/><circle cx="120" cy="120" r="104" fill="#2f425f"/>${arcos}${voltas}<circle cx="120" cy="120" r="46" fill="#22314a"/>${[0, 60, 120, 180, 240, 300].map(d => `<circle cx="120" cy="87" r="6" fill="#121c2b" transform="rotate(${d} 120 120)"/>`).join('')}<circle cx="120" cy="120" r="21" fill="#121c2b"/>`;
 }
 
 /* ---------- energia ---------- */
@@ -95,19 +102,26 @@ function telaConfig() {
   document.querySelectorAll('[data-c]').forEach(i => i.value = C[i.dataset.c]); $('imp').value = C.imp;
 }
 function telaSalvos() {
-  const h = ler('salvos', []);
-  $('lista').innerHTML = h.length ? h.map((x, i) => `<div class="sv"><div>${esc(x.nome)}<small>${new Date(x.t).toLocaleDateString('pt-BR')}, ${x.n} ${x.n > 1 ? 'peças' : 'peça'}, custo ${brl(x.custo)} cada</small></div><b>${brl(x.venda)}</b>${x.link ? `<button class="bt" data-abrir="${i}">Abrir</button>` : '<span></span>'}<button class="bt" data-apagar="${i}">Apagar</button></div>`).join('') : '<p class="nota">Nada salvo ainda. Depois de calcular uma peça, clique em Salvar.</p>';
+  const h = D.salvos;
+  $('lista').innerHTML = h.length ? h.map((x, i) => `<div class="sv"><div>${esc(x.nome)}<small>${new Date(x.t).toLocaleDateString('pt-BR')}, ${x.n} ${x.n > 1 ? 'peças' : 'peça'}, custo ${brl(x.custo)} cada</small></div><b>${brl(x.venda)}</b><div class="acoes">${x.link ? `<button data-abrir="${i}">Abrir</button>` : ''}<button data-apagar="${i}">Apagar</button></div></div>`).join('') : '<p class="nota">Nada salvo ainda. Depois de calcular uma peça, clique em Salvar.</p>';
 }
-function mudou() { gravar('cfg', C); telaEnergia(); conta() }
-function aba(n) { document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== n); document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.aba === n); b.setAttribute('aria-selected', b.dataset.aba === n) }); if (n === 'hist') telaSalvos() }
+function mudou() { guardar(); telaEnergia(); conta() }
+const ABAS = [['painel', 'Painel', '<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 11h8v10h-8zM3 14h8v7H3z"/>'], ['pedidos', 'Pedidos', '<path d="M6 4h12v17H6zM9 2h6v4H9zM9 11h6M9 15h4"/>'], ['calc', 'Calcular', '<path d="M5 2h14v20H5zM8 6h8v3H8zM8.5 13h.1M12 13h.1M15.5 13h.1M8.5 17h.1M12 17h.1M15.5 17h.1"/>'], ['filamentos', 'Filamentos', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.5"/>'], ['hist', 'Salvos', '<path d="M6 3h12v18l-6-4-6 4z"/>'], ['energia', 'Energia', '<path d="M13 2 5 14h6l-1 8 9-13h-7z"/>'], ['config', 'Ajustes', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>']];
+$('menu').insertAdjacentHTML('beforeend', ABAS.map(([k, n, s]) => `<button data-aba="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg>${n}</button>`).join(''));
+let atual = 'painel';
+function desenha() { ({ painel: telaPainel, pedidos: telaPedidos, filamentos: telaFilamentos, hist: telaSalvos, calc: conta })[atual]?.() }
+const telas = desenha;
+function aba(n) { if (atual !== n) $('corpo').scrollTop = 0; atual = n; document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== n); document.querySelectorAll('#menu button').forEach(b => { b.classList.toggle('on', b.dataset.aba === n); b.dataset.aba === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current') }); desenha() }
 
 /* ---------- eventos ---------- */
-document.querySelector('nav').onclick = e => e.target.dataset.aba && aba(e.target.dataset.aba);
+$('menu').onclick = e => { const b = e.target.closest('[data-aba]'); if (b) aba(b.dataset.aba) };
 $('f').onsubmit = e => { e.preventDefault(); buscar($('link').value) };
 $('link').onpaste = () => setTimeout(() => abrirLink($('link').value) && buscar($('link').value));
 $('manual').onclick = () => manual();
 $('perfil').onchange = e => { perfil = M.perfis.find(p => String(p.id) === e.target.value); off.clear(); telaPlacas() };
 $('placas').onchange = e => { const i = +e.target.dataset.i; e.target.checked ? off.delete(i) : off.add(i); conta() };
+$('usos').onchange = e => { escolha[e.target.dataset.uso] = e.target.value; conta() };
+$('pedir').onclick = () => abrirPedido({ produto: M.nome, qtd: R.n, valor: Math.round(R.venda * 100) / 100, custo: Math.round(R.custo * 100) / 100, uso: R.uso, h: R.h, link: linkAtual });
 for (const i of ['pecas', 'vezes', 'mG', 'mH', 'mM']) $(i).oninput = conta;
 $('uf').onchange = e => { C.uf = e.target.value; C.dist = 0; mudou() };
 $('dist').onchange = e => { C.dist = +e.target.value; mudou() };
@@ -117,17 +131,24 @@ const linha = e => { const r = e.target.closest('tr'); if (r) { Object.assign(C,
 $('tab').onclick = linha; $('tab').onkeydown = e => e.key === 'Enter' && linha(e);
 $('imp').onchange = e => { C.imp = e.target.value; C.watts = ''; if (IMPRESSORAS[C.imp].preco) C.impPreco = IMPRESSORAS[C.imp].preco; telaConfig(); mudou() };
 document.addEventListener('input', e => { const d = e.target.dataset; if (d.c) { C[d.c] = e.target.value === '' ? '' : +e.target.value; mudou() } else if (d.m) { C.mats[d.m] = +e.target.value; mudou() } });
-$('reset').onclick = () => { C = novo(); telaConfig(); mudou() };
+$('reset').onclick = async () => { if (await confirmar('Voltar aos valores iniciais?', 'Muda custos, impressora e região. Seus pedidos e filamentos continuam.', 'Voltar')) { C = D.cfg = structuredClone(PADRAO); telaConfig(); mudou() } };
+$('exportar').onclick = async () => { const r = await app3d.exportar(JSON.stringify(D, null, 1)); if (r) avisar(r === 'ok' ? 'Backup salvo.' : 'Não consegui salvar o backup.') };
+$('importar').onclick = async () => {
+  const t = await app3d.importar(); if (!t) return; let d; try { d = JSON.parse(t) } catch {}
+  if (!Array.isArray(d?.pedidos) || !Array.isArray(d?.filamentos)) return avisar('Esse arquivo não é um backup do ProYou Lab.');
+  d = arrumar(d); if (!await confirmar('Restaurar este backup?', `Ele tem ${plural(d.pedidos.length, 'pedido', 'pedidos')} e ${plural(d.filamentos.length, 'filamento', 'filamentos')}, e substitui tudo que está no programa agora.`, 'Restaurar')) return;
+  D = d; C = D.cfg; escolha = {}; if (await guardar()) avisar('Backup restaurado.'); telaConfig(); telaEnergia(); conta();
+};
 $('copiar').onclick = async e => {
   const t = `Orçamento: ${M.nome}\n${R.n} ${R.n > 1 ? 'peças' : 'peça'} a ${brl(R.venda)}${R.n > 1 ? ' cada\nTotal: ' + brl(R.venda * R.n) : ''}`;
   try { await app3d.copiar(t); e.target.textContent = 'Copiado' } catch { e.target.textContent = 'Não copiou' } setTimeout(() => e.target.textContent = 'Copiar orçamento', 1800);
 };
-$('salvar').onclick = e => { gravar('salvos', [{ t: Date.now(), nome: M.nome, link: linkAtual && linkAtual.replace(/#.*/, '') + '#profileId-' + perfil.id, custo: R.custo, venda: R.venda, n: R.n }, ...ler('salvos', [])]); e.target.textContent = 'Salvo'; setTimeout(() => e.target.textContent = 'Salvar', 1800) };
-$('lista').onclick = e => { const d = e.target.dataset, h = ler('salvos', []); if (d.abrir) { $('link').value = h[d.abrir].link; buscar(h[d.abrir].link) } if (d.apagar) { h.splice(d.apagar, 1); gravar('salvos', h); telaSalvos() } };
+$('salvar').onclick = () => { D.salvos.unshift({ t: Date.now(), nome: M.nome, link: linkAtual && linkAtual.replace(/#.*/, '') + '#profileId-' + perfil.id, custo: R.custo, venda: R.venda, n: R.n }); guardar(); avisar('Cálculo salvo.') };
+$('lista').onclick = e => { const d = e.target.dataset, h = D.salvos; if (d.abrir) { $('link').value = h[d.abrir].link; buscar(h[d.abrir].link) } if (d.apagar) { h.splice(d.apagar, 1); guardar(); telaSalvos() } };
 
 $('band').innerHTML = Object.entries(BANDEIRAS).map(([k, x]) => `<option value="${k}">${x[0]}</option>`).join('');
 $('imp').innerHTML = Object.keys(IMPRESSORAS).map(k => `<option>${k}</option>`).join('');
-$('mM').innerHTML = Object.keys(C.mats).map(k => `<option>${k}</option>`).join('');
+$('mM').innerHTML = Object.keys(PADRAO.mats).map(k => `<option>${k}</option>`).join('');
 
 
 function porTarifas(t) {
@@ -142,16 +163,22 @@ function porAtualizacao(e) {
 $('atualizar').onclick = e => { e.target.disabled = true; e.target.textContent = 'Atualizando…'; app3d.atualizar() };
 $('procurar').onclick = () => app3d.procurar();
 app3d.aoTarifas(porTarifas); app3d.aoAtualizar(porAtualizacao);
-app3d.inicio().then(x => { telaConfig(); porTarifas(x.tarifas); porAtualizacao(x.estado); $('versao').textContent = x.versao; olharCopiado() });
+app3d.inicio().then(x => {
+  const velho = k => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }; // dados da antiga Calculadora 3D
+  D = arrumar(x.dados || { cfg: velho('cfg'), salvos: velho('salvos') }); C = D.cfg; if (!x.dados) guardar();
+  telaConfig(); porTarifas(x.tarifas); porAtualizacao(x.estado); $('versao').textContent = x.versao; aba('painel');
+  if (x.recuperado) avisar('O arquivo de dados estava com problema. Recuperei a última cópia boa.');
+  olharCopiado();
+});
 
 app3d.aoVerificar(() => msg('O MakerWorld pediu uma verificação. Conclua na janela que abriu e eu continuo sozinho.'));
 const usar = t => { $('link').value = t; buscar(t) };
 // Copiou um link do MakerWorld e voltou para o aplicativo: calcula sozinho.
-let ultimo = '';
-async function olharCopiado() { const t = await app3d.copiado(); if (t && t !== ultimo) { ultimo = t; if (t !== linkAtual) usar(t) } }
+let ultimo = localStorage.getItem('ultimo') || '';
+async function olharCopiado() { if (!D || document.querySelector('dialog[open]')) return; const t = await app3d.copiado(); if (t && t !== ultimo) { ultimo = t; localStorage.setItem('ultimo', t); if (t !== linkAtual) usar(t) } }
 addEventListener('focus', olharCopiado);
 // Arrastar um link para qualquer lugar da janela.
-addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('solta') });
+const pega = () => !arrastando && !document.querySelector('dialog[open]');
+addEventListener('dragover', e => { if (arrastando) return; e.preventDefault(); if (pega()) document.body.classList.add('solta') });
 addEventListener('dragleave', e => e.relatedTarget || document.body.classList.remove('solta'));
-addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('solta'); const t = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text')).split('\n')[0].trim(); if (t) usar(t) });
-$('link').focus();
+addEventListener('drop', e => { document.body.classList.remove('solta'); if (arrastando) return; e.preventDefault(); if (!pega()) return; const t = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text')).split('\n')[0].trim(); if (t) usar(t) });

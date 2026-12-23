@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ProYou Lab</title><meta http-equiv="Content-Security-Policy" content="default-src 'self';img-src 'self' https: data:;style-src 'self' 'unsafe-inline'"><link rel="stylesheet" href="estilo.css"></head><body>
+<nav id="menu" aria-label="Menu"><img src="logo.png" alt=""><b>ProYou Lab</b></nav>
+<div id="corpo">
+<div id="nova" role="status" hidden><span id="novaTxt"></span><button id="atualizar" class="pri">Atualizar agora</button></div>
+<main>
+
+<section id="painel"><div class="bento" id="bento"></div></section>
+
+<section id="pedidos" hidden>
+  <div class="tit"><h1>Pedidos</h1><button class="pri" data-novo-pedido>Novo pedido</button></div>
+  <div class="filtros"><input type="search" id="pBusca" placeholder="Buscar cliente ou peça" aria-label="Buscar pedidos">
+    <select id="pVer" aria-label="Mostrar"><option value="quadro">Quadro</option><option value="lista">Lista com todos</option></select></div>
+  <div id="quadro"></div>
+</section>
+
+<section id="calc" hidden>
+  <div class="tit"><h1>Quanto custa imprimir?</h1></div>
+  <form id="f" class="card"><input id="link" type="text" placeholder="Cole ou arraste o link do MakerWorld" aria-label="Link do MakerWorld" autocomplete="off"><button id="ir" class="pri">Calcular</button>
+  <p class="st"><span id="msg" role="status">Cole o link do modelo e o resto é automático.</span> <button type="button" id="manual" class="lk">Não tenho link</button></p></form>
+  <div class="cols">
+    <div class="card">
+      <div id="vazio"><h2>Esperando o link</h2><p>Copie o link de um modelo no MakerWorld e volte para esta janela: o cálculo começa sozinho. Você também pode colar ou arrastar o link para cá.</p></div>
+      <div id="modelo" hidden>
+        <div class="cab"><img id="foto" alt=""><div><h2 id="nome"></h2><p id="fatos"></p></div></div>
+        <p id="lic" class="aviso" hidden></p><p id="compat" class="aviso" hidden></p>
+        <div id="bManual" class="grade" hidden>
+          <label>Peso total (g)<input type="number" id="mG" min="0" step="any" value="50"></label>
+          <label>Tempo (horas)<input type="number" id="mH" min="0" step="any" value="2"></label>
+          <label>Material<select id="mM"></select></label></div>
+        <label id="lPerfil">Perfil de impressão<select id="perfil"></select></label>
+        <div id="placas"></div>
+        <h3>Filamento que você vai usar</h3><div id="usos"></div>
+        <div class="grade">
+          <label>Peças que saem desta impressão<input type="number" id="pecas" min="1" step="1" value="1"></label>
+          <label>Quantas vezes vai imprimir<input type="number" id="vezes" min="1" step="1" value="1"></label>
+          <label>Lucro sobre o custo (%)<input type="number" data-c="lucro" min="0" step="any"></label></div>
+      </div>
+    </div>
+    <aside class="card">
+      <p>Custo por peça</p><strong id="total">R$ 0,00</strong><span id="sub"></span>
+      <svg id="rolo" viewBox="0 0 240 240" role="img" aria-label="Divisão do custo em um carretel de filamento"></svg>
+      <ul id="partes"></ul>
+      <div class="venda"><span>Preço de venda sugerido</span><b id="venda">R$ 0,00</b><small id="lucroTxt"></small></div>
+      <div class="acoes"><button id="pedir" class="pri" disabled>Criar pedido</button><button id="copiar" disabled>Copiar orçamento</button><button id="salvar" disabled>Salvar</button></div>
+    </aside>
+  </div>
+</section>
+
+<section id="filamentos" hidden>
+  <div class="tit"><h1>Filamentos</h1><button class="pri" data-novo-fil>Cadastrar filamento</button></div>
+  <div class="filtros" id="fFiltros"><input type="search" id="fBusca" placeholder="Buscar marca, cor ou material" aria-label="Buscar filamentos"><select id="fMat" aria-label="Material"></select></div>
+  <p id="fResumo" class="nota"></p><div id="estante"></div>
+</section>
+
+<section id="hist" hidden><div class="tit"><h1>Cálculos salvos</h1></div><div id="lista" class="card"></div></section>
+
+<section id="energia" hidden>
+  <div class="tit"><h1>Energia</h1></div>
+  <div class="cols">
+    <div class="card"><h2>Escolha sua região</h2>
+      <div class="grade"><label>Estado<select id="uf"></select></label><label>Distribuidora<select id="dist"></select></label><label>Bandeira do mês<select id="band"></select></label></div>
+      <label class="ch"><input type="checkbox" id="usaConta"> Usar o valor da minha conta de luz</label>
+      <label id="lConta" hidden>Valor do kWh com impostos (R$)<input type="number" data-c="kwhConta" min="0" step="0.001"></label>
+      <p class="nota">Para achar o valor exato, divida o total de energia da conta pelos kWh consumidos. É o mais indicado se a impressora fica em um ponto comercial, porque a tabela é a residencial.</p></div>
+    <aside class="card"><p>Seu kWh com impostos</p><strong id="kwh"></strong><span id="kwhSub"></span><ul id="kwhPartes"></ul></aside>
+  </div>
+  <div class="card"><h2>Tabela de energia do Brasil</h2><p class="nota">Clique em uma linha para usar. Tarifas consultadas em <span id="consulta"></span>.</p>
+  <div class="rol"><table class="clic"><thead><tr><th>Estado</th><th>Distribuidora</th><th class="n">Tarifa sem imposto</th><th class="n">ICMS</th><th class="n">Com impostos</th></tr></thead><tbody id="tab"></tbody></table></div>
+  <p class="nota">ICMS: alíquota geral do estado; pode ser menor em faixas de baixo consumo. PIS/COFINS: 6% de referência. A bandeira de dezembro de 2026 é verde.</p></div>
+</section>
+
+<section id="config" hidden>
+  <div class="tit"><h1>Ajustes</h1></div>
+  <div class="card"><h2>Preço médio do filamento, por quilo</h2><p class="nota">Usado quando você não escolhe um filamento cadastrado.</p><div class="grade g4" id="mats"></div></div>
+  <div class="card"><h2>Impressora</h2><div class="grade">
+    <label>Modelo<select id="imp"></select></label>
+    <label>Quanto custou (R$)<input type="number" data-c="impPreco" min="0" step="any"></label>
+    <label>Vida útil (horas de impressão)<input type="number" data-c="impVida" min="1" step="any"></label>
+    <label>Manutenção por hora (R$)<input type="number" data-c="manut" min="0" step="any"></label>
+    <label>Consumo medido na tomada (W)<input type="number" data-c="watts" min="0" step="any" placeholder="automático"></label></div></div>
+  <div class="card"><h2>Trabalho e venda</h2><div class="grade">
+    <label>Seu tempo por impressão (min)<input type="number" data-c="min" min="0" step="any"></label>
+    <label>Valor da sua hora (R$)<input type="number" data-c="hora" min="0" step="any"></label>
+    <label>Embalagem e extras por peça (R$)<input type="number" data-c="emb" min="0" step="any"></label>
+    <label>Reserva para falhas (%)<input type="number" data-c="falha" min="0" step="any"></label>
+    <label>Taxa da venda, cartão ou site (%)<input type="number" data-c="taxa" min="0" max="90" step="any"></label></div>
+    <button id="reset" class="lk">Voltar custos e região aos valores iniciais</button></div>
+  <div class="card"><h2>Seus dados</h2><p class="nota">Pedidos, filamentos e ajustes ficam só neste computador. O programa guarda uma cópia por dia, dos últimos 14 dias de uso. Para ter uma cópia fora daqui, salve um backup em um pen drive ou na nuvem.</p>
+    <div class="acoes"><button id="exportar">Salvar backup</button><button id="importar">Restaurar backup</button></div></div>
+  <div class="card"><h2>Atualizações</h2><p class="nota">Versão <span id="versao"></span>. O programa procura versões novas sozinho. <button id="procurar" class="lk">Procurar agora</button> <span id="upTxt"></span></p></div>
+</section>
+</main></div>
+
+<dialog id="dPedido"><form method="dialog" id="fPedido"><h2 id="pTit">Novo pedido</h2>
+  <div class="grade g2">
+    <label>Cliente<input id="pCliente" required maxlength="80" autocomplete="off" list="clientes"><datalist id="clientes"></datalist></label>
+    <label>Telefone ou Instagram<input id="pContato" maxlength="80" autocomplete="off"></label>
+    <label class="todo">Peça<input id="pProduto" required maxlength="140" autocomplete="off"></label>
+    <label>Quantidade<input id="pQtd" type="number" min="1" step="1" value="1" required></label>
+    <label>Preço por peça (R$)<input id="pValor" type="number" min="0" step="0.01" required></label>
+    <label>Custo por peça (R$)<input id="pCusto" type="number" min="0" step="0.01"></label>
+    <label>Situação<select id="pStatus"></select></label>
+    <label>Data do pedido<input id="pData" type="date" required></label>
+    <label>Entregar até<input id="pPrazo" type="date"></label></div>
+  <fieldset><legend>Filamento gasto por peça</legend><div id="pUsos"></div><button type="button" class="lk" id="pMaisFil">Adicionar filamento</button><p class="nota" id="pSemFil">Cadastre seus filamentos para o estoque baixar sozinho.</p></fieldset>
+  <label>Observações<textarea id="pObs" rows="2" maxlength="1000"></textarea></label>
+  <label class="ch"><input type="checkbox" id="pPago"> Já foi pago</label>
+  <p id="pTotal" class="nota"></p>
+  <div class="acoes"><button type="button" id="pApagar" class="perigo">Apagar</button><button type="button" data-fecha>Cancelar</button><button class="pri">Salvar pedido</button></div></form></dialog>
+
+<dialog id="dFil"><form method="dialog" id="fFil"><h2 id="fTit">Cadastrar filamento</h2>
+  <div class="grade g2">
+    <label>Marca<input id="fMarca" required maxlength="50" list="marcas" autocomplete="off"><datalist id="marcas"></datalist></label>
+    <label>Material<select id="fMaterial"></select></label>
+    <label>Nome da cor<input id="fCor" required maxlength="50" autocomplete="off" placeholder="Azul royal"></label>
+    <label>Cor<input id="fHex" type="color" value="#2f7fd6"></label>
+    <label>Preço do rolo (R$)<input id="fPreco" type="number" min="0.01" step="0.01" required></label>
+    <label>Peso do rolo cheio (g)<input id="fPeso" type="number" min="1" step="1" value="1000" required></label>
+    <label>Quanto tem agora, somando os rolos (g)<input id="fResta" type="number" min="0" step="1" value="1000" required></label>
+    <label>Avisar quando tiver menos de (g)<input id="fAviso" type="number" min="0" step="1" value="200"></label></div>
+  <div class="acoes"><button type="button" id="fApagar" class="perigo">Apagar</button><button type="button" data-fecha>Cancelar</button><button class="pri">Salvar filamento</button></div></form></dialog>
+
+<dialog id="dSim"><form method="dialog"><h2 id="sTit"></h2><p id="sTxt"></p><div class="acoes"><button value="nao">Cancelar</button><button value="sim" class="perigo" id="sOk"></button></div></form></dialog>
+<div id="aviso" role="status" popover="manual"></div><div id="dica" hidden></div>
+<script src="dados.js"></script><script src="calculo.js"></script><script src="base.js"></script><script src="sistema.js"></script><script src="painel.js"></script><script src="app.js"></script></body></html>
