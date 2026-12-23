@@ -3,7 +3,7 @@ let metrica = 'n';
 // A peça do topo é um gráfico: a altura impressa é a parte dos pedidos já entregue. O desenho é criado uma vez e reaproveitado.
 let palco = null;
 function montaPalco(v) {
-  if (!palco) { const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); palco = { cv }; $('palco').prepend(cv); palco.c = Cena(cv, { de: 0, ate: v, seg: 4.5, escala: () => cv.clientWidth < 500 ? 1.15 : 1.35 }); if (!palco.c) { palco.cv = Object.assign(new Image(), { src: 'logo.png', alt: '' }); cv.replaceWith(palco.cv) } }
+  if (!palco) { const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); palco = { cv }; $('palco').prepend(cv); palco.c = Cena(cv, { de: 0, ate: v, seg: 4.5, escala: () => cv.clientWidth < 500 ? 1.15 : 1.35 }); if (!palco.c) { palco.cv = Object.assign(new Image(), { src: 'marca-3d.png', alt: '' }); cv.replaceWith(palco.cv) } }
   else { $('palco').prepend(palco.cv); palco.c?.ate(v) }
 }
 const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];

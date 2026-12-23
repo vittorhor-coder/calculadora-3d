@@ -1,6 +1,6 @@
 // Página em que o comprador pega a chave.
 const el = i => document.getElementById(i), alto = () => innerWidth <= 1000;
-if (!Cena(el('cena'), { de: .16, ate: 1, seg: 11, giro: true, centro: () => alto() ? [0, .02] : [.46, .02], escala: () => alto() ? 1.25 : Math.min(1.55, .92 * innerWidth / innerHeight) })) el('cena').replaceWith(Object.assign(new Image(), { src: '/logo.png', alt: '', className: 'fixa' }));
+if (!Cena(el('cena'), { de: .16, ate: 1, seg: 11, giro: true, centro: () => alto() ? [0, .02] : [.46, .02], escala: () => alto() ? 1.25 : Math.min(1.55, .92 * innerWidth / innerHeight) })) el('cena').replaceWith(Object.assign(new Image(), { src: '/marca-3d.png', alt: '', className: 'fixa' }));
 el('f').onsubmit = async v => {
   v.preventDefault(); const erro = t => { el('e').textContent = t; el('e').hidden = false }; el('e').hidden = true; el('v').disabled = true;
   try {

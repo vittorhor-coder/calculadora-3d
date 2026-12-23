@@ -206,7 +206,7 @@ function telaAtivar(x) {
     $('aModoChave').hidden = !mostra; $('aTroca').hidden = !x.online || mostra || !!app3d.web; $('aOutro').textContent = 'Ativar sem internet';
     $('aTxt').textContent = antes + (x.online ? 'Cole a chave que você recebeu na compra e clique em Ativar.' : 'Envie o código abaixo para quem te vendeu o programa e cole aqui a chave que você receber.') + (mostra && x.online ? ' Sem internet, envie o código abaixo para quem te vendeu e peça a chave longa.' : '');
   };
-  modo(); const cv = $('aCena'); if (cv && !cv.dataset.ok) { cv.dataset.ok = 1; const alto = () => innerWidth <= 1000; if (!Cena(cv, { de: .16, ate: 1, seg: 11, giro: true, centro: () => alto() ? [0, .02] : [.46, .02], escala: () => alto() ? 1.25 : Math.min(1.55, .92 * innerWidth / innerHeight) })) cv.replaceWith(Object.assign(new Image(), { src: 'logo.png', alt: '', className: 'fixa' })) }
+  modo(); const cv = $('aCena'); if (cv && !cv.dataset.ok) { cv.dataset.ok = 1; const alto = () => innerWidth <= 1000; if (!Cena(cv, { de: .16, ate: 1, seg: 11, giro: true, centro: () => alto() ? [0, .02] : [.46, .02], escala: () => alto() ? 1.25 : Math.min(1.55, .92 * innerWidth / innerHeight) })) cv.replaceWith(Object.assign(new Image(), { src: 'marca-3d.png', alt: '', className: 'fixa' })) }
   if (matchMedia('(hover:hover)').matches || !app3d.web) $('aChave').focus(); $('aOutro').onclick = () => { mostra = true; modo() };
   $('aChave').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('fAtiva').requestSubmit() } };
   $('aCopiar').onclick = async e => { await app3d.copiar(x.codigo); e.target.textContent = 'Copiado'; setTimeout(() => e.target.textContent = 'Copiar código', 1800) };
