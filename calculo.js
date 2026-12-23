@@ -4,6 +4,10 @@ const PADRAO = { uf: 'PA', dist: 0, band: 'verde', usaConta: false, kwhConta: 1.
   imp: 'A1', impPreco: 2915, impVida: 5000, manut: 0.1, watts: '', min: 0, hora: 20, emb: 0, falha: 5, taxa: 0, lucro: 100 };
 const num = v => { const n = parseFloat(v); return isFinite(n) && n > 0 ? n : 0 };
 
+// Gramas em um metro de filamento de 1,75 mm: área do fio (mm²) × densidade (g/cm³).
+const DENSIDADE = { PLA: 1.24, PETG: 1.27, TPU: 1.21, ABS: 1.04, ASA: 1.07, PVA: 1.23, PC: 1.2, PA: 1.14 };
+const gPorMetro = m => Math.PI * (1.75 / 2) ** 2 * (DENSIDADE[m] || 1.24);
+
 // Impostos "por dentro": ICMS sobre tudo, PIS/COFINS fora a parte do ICMS.
 const comImposto = (tarifa, icms) => tarifa / ((1 - icms / 100) * (1 - PIS_COFINS / 100));
 function precoKwh(c) {

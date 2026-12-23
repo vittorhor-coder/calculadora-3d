@@ -19,7 +19,7 @@ const srv = http.createServer((q, r) => {
   try {
     a = await _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--user-data-dir=' + dir, '.'], env: { ...process.env, CALC_TESTE: u, CALC_TARIFAS: u + '/tarifas.json', CALC_FEED: feed } });
     const p = await a.firstWindow(), erros = []; a.process().stderr.on('data', d => /atualiza/.test(d) && console.error(String(d))); p.on('pageerror', e => erros.push(e.message));
-    const calcular = async l => { await p.click('[data-aba=calc]'); await p.fill('#link', l); await p.click('#ir'); await p.waitForFunction(() => !document.getElementById('ir').disabled); return p.innerText('#total') };
+    const calcular = async l => { await p.click('[data-aba=calc]'); await p.click('[data-modo=link]'); await p.fill('#link', l); await p.click('#ir'); await p.waitForFunction(() => !document.getElementById('ir').disabled); return p.innerText('#total') };
     await p.waitForFunction(() => document.getElementById('versao').textContent);
     assert.match(await calcular('https://makerworld.com/pt/models/1723186-x#profileId-1'), /6,84/);
     const grava = () => JSON.parse(fs.readFileSync(path.join(dir, 'dados.json')));
@@ -36,6 +36,16 @@ const srv = http.createServer((q, r) => {
     await p.selectOption('#pVer', 'quadro'); await p.dragAndDrop('.ped', '[data-col=fazendo]'); assert.equal(grava().pedidos[0].status, 'fazendo');
     await p.click('[data-aba=painel]'); assert.deepEqual(await p.$$eval('.num', l => l.map(x => x.textContent)), ['1', '1', '1', '0']);
     await p.click('[data-aba=calc]'); await p.selectOption('[data-uso]', '');
+    // dados digitados: metros viram gramas, e o cálculo do link continua lá quando volta
+    await p.click('[data-modo=dados]'); await p.fill('#mNome', 'Vaso'); await p.fill('#mH', '1'); await p.fill('#mMin', '30'); await p.fill('[data-k=m]', '10');
+    assert.equal(await p.inputValue('[data-k=g]'), '29.83'); assert.match(await p.innerText('#partes'), /R\$\s2,98/); assert.match(await p.innerText('#fatos'), /29,8 g de filamento \(10 m\), 1 h 30 min/);
+    await p.fill('[data-k=g]', '100'); assert.equal(await p.inputValue('[data-k=m]'), '33.53'); assert.match(await p.innerText('#partes'), /R\$\s10,00/);
+    await p.selectOption('[data-k=q]', { index: 0 }); assert.match(await p.innerText('#partes'), /R\$\s20,00/);
+    await p.click('#mMais'); await p.fill('.fio3:nth-child(2) [data-k=g]', '50'); assert.match(await p.innerText('#partes'), /R\$\s25,00/);
+    await p.click('#salvar'); await p.click('#pedir'); assert.equal(await p.inputValue('#pProduto'), 'Vaso'); await p.click('#dPedido [data-fecha]');
+    await p.click('[data-modo=link]'); assert.equal(await p.innerText('#nome'), 'Suporte');
+    await p.click('[data-aba=hist]'); await p.click('[data-abrir="0"]'); assert.equal(await p.inputValue('#mMin'), '30'); assert.match(await p.innerText('#partes'), /R\$\s25,00/);
+    await calcular('https://makerworld.com/pt/models/1723186-x#profileId-1');
     await calcular('https://makerworld.com/en/models/404404'); assert.match(await p.innerText('#msg'), /não existe mais/);
     await p.waitForSelector('#nova:not([hidden])', { timeout: 20000 }); assert.match(await p.innerText('#novaTxt'), /9\.9\.9/);
     liberar();

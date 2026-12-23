@@ -17,21 +17,25 @@
 
 <section id="calc" hidden>
   <div class="tit"><h1>Quanto custa imprimir?</h1></div>
+  <div class="modos" role="group" aria-label="Como calcular"><button data-modo="link" class="on" aria-pressed="true">Pelo link do MakerWorld</button><button data-modo="dados" aria-pressed="false">Digitar os dados</button></div>
   <form id="f" class="card"><input id="link" type="text" placeholder="Cole ou arraste o link do MakerWorld" aria-label="Link do MakerWorld" autocomplete="off"><button id="ir" class="pri">Calcular</button>
-  <p class="st"><span id="msg" role="status">Cole o link do modelo e o resto é automático.</span> <button type="button" id="manual" class="lk">Não tenho link</button></p></form>
+  <p class="st"><span id="msg" role="status">Cole o link do modelo e o resto é automático.</span></p></form>
+  <div id="bManual" class="card" hidden>
+    <div class="grade g4"><label class="dois">Nome da peça<input id="mNome" maxlength="140" autocomplete="off" placeholder="Minha peça"></label>
+      <label>Horas de impressão<input type="number" id="mH" min="0" step="any" placeholder="0"></label>
+      <label>Minutos<input type="number" id="mMin" min="0" step="1" placeholder="0"></label></div>
+    <div id="mFil"></div><button type="button" class="lk" id="mMais">Adicionar outro filamento</button>
+    <p class="nota">Esses números aparecem no fatiador depois de fatiar a peça. Preencha as gramas ou os metros: o outro valor é calculado sozinho, para filamento de 1,75 mm.</p>
+  </div>
   <div class="cols">
     <div class="card">
       <div id="vazio"><h2>Esperando o link</h2><p>Copie o link de um modelo no MakerWorld e volte para esta janela: o cálculo começa sozinho. Você também pode colar ou arrastar o link para cá.</p></div>
       <div id="modelo" hidden>
         <div class="cab"><img id="foto" alt=""><div><h2 id="nome"></h2><p id="fatos"></p></div></div>
         <p id="lic" class="aviso" hidden></p><p id="compat" class="aviso" hidden></p>
-        <div id="bManual" class="grade" hidden>
-          <label>Peso total (g)<input type="number" id="mG" min="0" step="any" value="50"></label>
-          <label>Tempo (horas)<input type="number" id="mH" min="0" step="any" value="2"></label>
-          <label>Material<select id="mM"></select></label></div>
         <label id="lPerfil">Perfil de impressão<select id="perfil"></select></label>
         <div id="placas"></div>
-        <h3>Filamento que você vai usar</h3><div id="usos"></div>
+        <div id="bUsos"><h3>Filamento que você vai usar</h3><div id="usos"></div></div>
         <div class="grade">
           <label>Peças que saem desta impressão<input type="number" id="pecas" min="1" step="1" value="1"></label>
           <label>Quantas vezes vai imprimir<input type="number" id="vezes" min="1" step="1" value="1"></label>

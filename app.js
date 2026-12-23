@@ -9,29 +9,52 @@ function abrirLink(t) {
   return id && { id, perfil: t.match(/profileId[-=](\d+)/i)?.[1] };
 }
 async function buscar(texto) {
+  aba('calc'); trocaModo('link');
   const l = abrirLink(texto), n = ++vez, vale = () => n === vez;
-  aba('calc');
   if (!l) return msg('Esse link não parece ser de um modelo. Ele precisa ter "makerworld.com/…/models/" e um número.');
   $('ir').disabled = true; msg('Lendo o modelo no MakerWorld…');
   try {
     const r = await app3d.ler(l.id);
     if (!vale()) return;
     if (r?.rede) return msg('Não consegui conectar ao MakerWorld. Confira sua internet e tente de novo.');
-    if (!r || r.nada) return msg(r ? 'Esse modelo não existe mais ou é privado.' : 'Não consegui ler o MakerWorld agora. Tente de novo ou use "Não tenho link".');
+    if (!r || r.nada) return msg(r ? 'Esse modelo não existe mais ou é privado.' : 'Não consegui ler o MakerWorld agora. Tente de novo ou use "Digitar os dados".');
     const m = lerModelo(r.d);
-    if (!m.perfis.length) { manual(m.nome); return msg('Esse modelo não tem perfil de impressão. Fatie no Bambu Studio e digite o peso e o tempo abaixo.') }
+    if (!m.perfis.length) { manual(m.nome); return avisar('Esse modelo não tem perfil de impressão. Fatie a peça e digite os dados aqui.') }
     M = m; linkAtual = texto.trim();
     perfil = m.perfis.find(p => String(p.id) === l.perfil) || m.perfis.find(p => p.id === m.padrao) || m.perfis[0];
     off.clear(); escolha = {}; $('pecas').value = $('vezes').value = 1; telaModelo(); msg('Pronto. Peso e tempo vieram do perfil do MakerWorld.');
   } catch (e) { console.error(e); msg('Algo deu errado ao ler esse modelo. Tente de novo.') } finally { if (vale()) $('ir').disabled = false }
 }
-function manual(nome) { vez++; $('ir').disabled = false; M = { manual: true, nome: nome || 'Minha peça', perfis: [] }; escolha = {}; linkAtual = ''; aba('calc'); msg('Digite o peso e o tempo que o fatiador mostrou.'); telaModelo() }
+
+/* ---------- dados digitados ---------- */
+const fil_ = id => D.filamentos.find(f => f.id === id);
+let modo = 'link', guardado = null, F = [];
+const novoFio = () => ({ q: 'm:PLA', g: '', m: '' });
+const tipoDe = q => q.startsWith('f:') ? fil(q.slice(2))?.material || 'PLA' : q.slice(2);
+function trocaModo(n) {
+  if (n === modo) return; modo = n; vez++; $('ir').disabled = false;
+  if (n === 'dados') { guardado = { M, perfil, linkAtual, msg: $('msg').textContent }; M = { manual: true, nome: 'Minha peça', perfis: [] }; linkAtual = ''; if (!F.length) F = [novoFio()] }
+  else { M = guardado?.M || null; perfil = guardado?.perfil || null; linkAtual = guardado?.linkAtual || ''; if (/^Lendo/.test($('msg').textContent)) msg('Cole o link do modelo e o resto é automático.') }
+  document.querySelectorAll('[data-modo]').forEach(b => { b.classList.toggle('on', b.dataset.modo === n); b.setAttribute('aria-pressed', b.dataset.modo === n) });
+  $('f').hidden = n !== 'link'; $('bManual').hidden = n !== 'dados'; if (n === 'dados') telaFios();
+  if (M) telaModelo(); else { $('vazio').hidden = false; $('modelo').hidden = true; conta() }
+}
+function telaFios() {
+  const op = q => D.filamentos.map(f => ['f:' + f.id, `${nomeFil(f)}, ${brl(porKg(f))} por kg`]).concat(Object.keys(C.mats).map(m => ['m:' + m, `${m}, preço médio de ${brl(num(C.mats[m]))} por kg`])).map(([v, t]) => `<option value="${esc(v)}" ${v === q ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  for (const f of F) if (f.q.startsWith('f:') && !fil(f.q.slice(2))) f.q = 'm:PLA';
+  $('mFil').innerHTML = F.map((f, i) => `<div class="fio3" data-i="${i}"><label>Filamento<select data-k="q">${op(f.q)}</select></label><label>Gramas<input type="number" data-k="g" min="0" step="any" value="${f.g}" placeholder="0"></label><label>Comprimento (metros)<input type="number" data-k="m" min="0" step="any" value="${f.m}" placeholder="0"></label>${F.length > 1 ? `<button type="button" class="lk" data-tirafio="${i}">Tirar</button>` : ''}</div>`).join('');
+}
+function manual(nome, dados) {
+  trocaModo('dados'); $('mNome').value = nome || ''; $('mH').value = dados?.h ?? ''; $('mMin').value = dados?.min ?? ''; F = dados?.F ? structuredClone(dados.F) : [novoFio()];
+  $('pecas').value = dados?.pecas || 1; $('vezes').value = dados?.vezes || 1; telaFios(); nomeia();
+}
+function nomeia() { M.nome = $('mNome').value.trim() || 'Minha peça'; telaModelo() }
 
 /* ---------- tela de cálculo ---------- */
 function telaModelo() {
   $('vazio').hidden = true; $('modelo').hidden = false; $('nome').textContent = M.nome;
   $('foto').hidden = !/^https:/.test(M.foto || ''); if (!$('foto').hidden) $('foto').src = M.foto;
-  $('bManual').hidden = !M.manual; $('lPerfil').hidden = $('placas').hidden = !!M.manual;
+  $('lPerfil').hidden = $('placas').hidden = $('bUsos').hidden = !!M.manual;
   const nc = /standard digital|(^|[-\s])NC|non.?commercial/i.test(M.licenca || '');
   $('lic').hidden = !nc; $('lic').textContent = nc ? `Atenção para venda: a licença deste modelo (${M.licenca}) não permite vender a peça impressa sem autorização do criador.` : '';
   $('perfil').innerHTML = M.perfis.map(p => `<option value="${esc(p.id)}">${esc(p.nome)} · ${dec(p.placas.reduce((a, x) => a + x.g, 0))} g · ${tempo(p.placas.reduce((a, x) => a + x.s, 0))}</option>`).join('');
@@ -47,16 +70,17 @@ function conta() {
   const ok = !M || M.manual || !perfil.imps.length || perfil.imps.includes(C.imp);
   $('compat').hidden = ok; if (!ok) $('compat').textContent = `Este perfil não lista a ${C.imp}. Peso e tempo podem mudar um pouco na sua impressora.`;
   let fil = [], h = 0;
-  if (M?.manual) { fil = [{ tipo: $('mM').value, g: num($('mG').value) }]; h = num($('mH').value) }
+  if (M?.manual) { fil = F.filter(f => num(f.g)).map(f => { const x = f.q.startsWith('f:') && fil_(f.q.slice(2)); return { tipo: tipoDe(f.q), g: num(f.g), id: x ? x.id : '', preco: x ? porKg(x) : num(C.mats[tipoDe(f.q)]) } }); h = num($('mH').value) + num($('mMin').value) / 60 }
   else if (M) perfil.placas.forEach((p, i) => { if (!off.has(i)) { fil.push(...p.fil); h += p.s / 3600 } });
-  fil = usos(fil);
+  if (!M?.manual) fil = usos(fil);
   R = calcular(C, fil, h, $('pecas').value, $('vezes').value);
   if (!M) R = { ...R, custo: 0, venda: 0, lucro: 0, p: {} };
   R.uso = Object.values(fil.filter(f => f.id).reduce((o, f) => { (o[f.id] ||= { id: f.id, g: 0 }).g += f.g / R.pecas; return o }, {})); R.h = h / R.pecas;
   const g = Object.values(R.g).reduce((a, b) => a + b, 0);
   $('total').textContent = brl(R.custo);
   $('sub').textContent = !M ? 'Cole um link para começar' : R.n > 1 ? `${R.n} peças custam ${brl(R.custo * R.n)}` : `${dec(g)} g em ${tempo(h * 3600)}`;
-  if (M) $('fatos').textContent = `${dec(g)} g de filamento, ${tempo(h * 3600)} na ${C.imp}`;
+  const metros = fil.reduce((s, f) => s + f.g / gPorMetro(base(f.tipo, C.mats)), 0);
+  if (M) $('fatos').textContent = `${dec(g)} g de filamento (${dec(metros)} m), ${tempo(h * 3600)} na ${C.imp}`;
   const desc = { filamento: fil.map(f => `${dec(f.g)} g de ${f.tipo} a ${brl(f.preco)}/kg`).join(', '), energia: `${dec(R.kwh, 3)} kWh (${dec(R.w, 0)} W${R.est ? ', estimado' : ''}) a ${brl(precoKwh(C))}`, desgaste: `${brl(num(C.impPreco) / Math.max(1, num(C.impVida)) + num(C.manut))} por hora`, falhas: `${dec(num(C.falha))}% do custo de impressão` };
   if (M && (R.pecas > 1)) for (const k of ['filamento', 'energia']) desc[k] += `, dividido por ${R.pecas}`;
   const vis = PARTES.filter(([k]) => R.p[k] > 0);
@@ -103,13 +127,13 @@ function telaConfig() {
 }
 function telaSalvos() {
   const h = D.salvos;
-  $('lista').innerHTML = h.length ? h.map((x, i) => `<div class="sv"><div>${esc(x.nome)}<small>${new Date(x.t).toLocaleDateString('pt-BR')}, ${x.n} ${x.n > 1 ? 'peças' : 'peça'}, custo ${brl(x.custo)} cada</small></div><b>${brl(x.venda)}</b><div class="acoes">${x.link ? `<button data-abrir="${i}">Abrir</button>` : ''}<button data-apagar="${i}">Apagar</button></div></div>`).join('') : '<p class="nota">Nada salvo ainda. Depois de calcular uma peça, clique em Salvar.</p>';
+  $('lista').innerHTML = h.length ? h.map((x, i) => `<div class="sv"><div>${esc(x.nome)}<small>${new Date(x.t).toLocaleDateString('pt-BR')}, ${x.n} ${x.n > 1 ? 'peças' : 'peça'}, custo ${brl(x.custo)} cada</small></div><b>${brl(x.venda)}</b><div class="acoes">${x.link || x.dados ? `<button data-abrir="${i}">Abrir</button>` : ''}<button data-apagar="${i}">Apagar</button></div></div>`).join('') : '<p class="nota">Nada salvo ainda. Depois de calcular uma peça, clique em Salvar.</p>';
 }
 function mudou() { guardar(); telaEnergia(); conta() }
 const ABAS = [['painel', 'Painel', '<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 11h8v10h-8zM3 14h8v7H3z"/>'], ['pedidos', 'Pedidos', '<path d="M6 4h12v17H6zM9 2h6v4H9zM9 11h6M9 15h4"/>'], ['calc', 'Calcular', '<path d="M5 2h14v20H5zM8 6h8v3H8zM8.5 13h.1M12 13h.1M15.5 13h.1M8.5 17h.1M12 17h.1M15.5 17h.1"/>'], ['filamentos', 'Filamentos', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.5"/>'], ['hist', 'Salvos', '<path d="M6 3h12v18l-6-4-6 4z"/>'], ['energia', 'Energia', '<path d="M13 2 5 14h6l-1 8 9-13h-7z"/>'], ['config', 'Ajustes', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>']];
 $('menu').insertAdjacentHTML('beforeend', ABAS.map(([k, n, s]) => `<button data-aba="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg>${n}</button>`).join(''));
 let atual = 'painel';
-function desenha() { ({ painel: telaPainel, pedidos: telaPedidos, filamentos: telaFilamentos, hist: telaSalvos, calc: conta })[atual]?.() }
+function desenha() { ({ painel: telaPainel, pedidos: telaPedidos, filamentos: telaFilamentos, hist: telaSalvos, calc: () => { if (modo === 'dados') telaFios(); conta() } })[atual]?.() }
 const telas = desenha;
 function aba(n) { if (atual !== n) $('corpo').scrollTop = 0; atual = n; document.querySelectorAll('main>section').forEach(s => s.hidden = s.id !== n); document.querySelectorAll('#menu button').forEach(b => { b.classList.toggle('on', b.dataset.aba === n); b.dataset.aba === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current') }); desenha() }
 
@@ -117,12 +141,21 @@ function aba(n) { if (atual !== n) $('corpo').scrollTop = 0; atual = n; document
 $('menu').onclick = e => { const b = e.target.closest('[data-aba]'); if (b) aba(b.dataset.aba) };
 $('f').onsubmit = e => { e.preventDefault(); buscar($('link').value) };
 $('link').onpaste = () => setTimeout(() => abrirLink($('link').value) && buscar($('link').value));
-$('manual').onclick = () => manual();
+document.querySelector('.modos').onclick = e => e.target.dataset.modo && trocaModo(e.target.dataset.modo);
+$('mNome').oninput = nomeia; $('mH').oninput = $('mMin').oninput = conta;
+$('mFil').oninput = e => {
+  const k = e.target.dataset.k, l = e.target.closest('.fio3'), f = F[l.dataset.i], par = x => l.querySelector(`[data-k=${x}]`); f[k] = e.target.value;
+  const gm = gPorMetro(tipoDe(f.q)), ar = v => Math.round(v * 100) / 100;
+  if (k === 'm') { f.g = f.m === '' ? '' : ar(num(f.m) * gm); par('g').value = f.g } else { f.m = f.g === '' ? '' : ar(num(f.g) / gm); par('m').value = f.m }
+  conta();
+};
+$('mMais').onclick = () => { F.push(novoFio()); telaFios(); conta() };
+$('mFil').onclick = e => { const i = e.target.dataset.tirafio; if (i !== undefined) { F.splice(i, 1); telaFios(); conta() } };
 $('perfil').onchange = e => { perfil = M.perfis.find(p => String(p.id) === e.target.value); off.clear(); telaPlacas() };
 $('placas').onchange = e => { const i = +e.target.dataset.i; e.target.checked ? off.delete(i) : off.add(i); conta() };
 $('usos').onchange = e => { escolha[e.target.dataset.uso] = e.target.value; conta() };
 $('pedir').onclick = () => abrirPedido({ produto: M.nome, qtd: R.n, valor: Math.round(R.venda * 100) / 100, custo: Math.round(R.custo * 100) / 100, uso: R.uso, h: R.h, link: linkAtual });
-for (const i of ['pecas', 'vezes', 'mG', 'mH', 'mM']) $(i).oninput = conta;
+for (const i of ['pecas', 'vezes']) $(i).oninput = conta;
 $('uf').onchange = e => { C.uf = e.target.value; C.dist = 0; mudou() };
 $('dist').onchange = e => { C.dist = +e.target.value; mudou() };
 $('band').onchange = e => { C.band = e.target.value; mudou() };
@@ -143,12 +176,11 @@ $('copiar').onclick = async e => {
   const t = `Orçamento: ${M.nome}\n${R.n} ${R.n > 1 ? 'peças' : 'peça'} a ${brl(R.venda)}${R.n > 1 ? ' cada\nTotal: ' + brl(R.venda * R.n) : ''}`;
   try { await app3d.copiar(t); e.target.textContent = 'Copiado' } catch { e.target.textContent = 'Não copiou' } setTimeout(() => e.target.textContent = 'Copiar orçamento', 1800);
 };
-$('salvar').onclick = () => { D.salvos.unshift({ t: Date.now(), nome: M.nome, link: linkAtual && linkAtual.replace(/#.*/, '') + '#profileId-' + perfil.id, custo: R.custo, venda: R.venda, n: R.n }); guardar(); avisar('Cálculo salvo.') };
-$('lista').onclick = e => { const d = e.target.dataset, h = D.salvos; if (d.abrir) { $('link').value = h[d.abrir].link; buscar(h[d.abrir].link) } if (d.apagar) { h.splice(d.apagar, 1); guardar(); telaSalvos() } };
+$('salvar').onclick = () => { D.salvos.unshift({ t: Date.now(), nome: M.nome, dados: M.manual ? { h: $('mH').value, min: $('mMin').value, F: structuredClone(F), pecas: $('pecas').value, vezes: $('vezes').value } : undefined, link: linkAtual && linkAtual.replace(/#.*/, '') + '#profileId-' + perfil.id, custo: R.custo, venda: R.venda, n: R.n }); guardar(); avisar('Cálculo salvo.') };
+$('lista').onclick = e => { const d = e.target.dataset, h = D.salvos; if (d.abrir && h[d.abrir].dados) { aba('calc'); manual(h[d.abrir].nome, h[d.abrir].dados) } else if (d.abrir) { $('link').value = h[d.abrir].link; buscar(h[d.abrir].link) } if (d.apagar) { h.splice(d.apagar, 1); guardar(); telaSalvos() } };
 
 $('band').innerHTML = Object.entries(BANDEIRAS).map(([k, x]) => `<option value="${k}">${x[0]}</option>`).join('');
 $('imp').innerHTML = Object.keys(IMPRESSORAS).map(k => `<option>${k}</option>`).join('');
-$('mM').innerHTML = Object.keys(PADRAO.mats).map(k => `<option>${k}</option>`).join('');
 
 
 function porTarifas(t) {
